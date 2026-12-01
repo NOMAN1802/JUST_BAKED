@@ -44,6 +44,17 @@ with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_B
 - The UI uses `@jb/ui` first. Brand colour tokens: `brand`, `brand-dark`, `brand-light`, `success`, `warning`, `danger`.
 - Kitchen screens (production, oil batch, leftovers) need 48 px touch targets and must work on a 10" tablet.
 
+## Adding or changing a master list (Phase 3 pattern)
+
+Master lists share one generic stack. To add one:
+
+1. `packages/db/prisma/schema.prisma`: the model (with `active`), then `pnpm db:migrate`.
+2. `packages/contracts/src/master.ts`: create schema, DTO, and an entry in `MASTER_RESOURCES` (label + permission module).
+3. `apps/api/src/modules/master/resources.ts`: a `ResourceDef` (toDto, toData, validate, Excel columns).
+4. `apps/web/src/pages/setup/masterConfigs.tsx`: columns and form fields; add it to a group in `SetupHubPage`.
+   CRUD, switching off, delete-if-unused, audit, Excel template/export/import and the screens then come for free.
+   Update schemas must use `partialWithoutDefaults` (never `.partial()` on a schema with defaults).
+
 ## Commands
 
 ```

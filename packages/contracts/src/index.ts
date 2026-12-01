@@ -3,6 +3,7 @@ export * from './auth';
 export * from './common';
 export * from './domain';
 export * from './health';
+export * from './master';
 export * from './permissions';
 export * from './roles';
 export * from './settings';

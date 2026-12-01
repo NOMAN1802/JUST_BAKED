@@ -8,6 +8,7 @@ export * from './components/StatCard';
 export * from './components/StatusBadge';
 export * from './forms/Checkbox';
 export * from './forms/Field';
+export * from './forms/MultiCheckList';
 export * from './forms/SelectField';
 export * from './forms/TextField';
 export * from './layout/ShellLayout';

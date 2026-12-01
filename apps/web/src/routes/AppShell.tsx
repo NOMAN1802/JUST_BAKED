@@ -7,6 +7,7 @@ import { useAppDispatch } from '@/hooks/store';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ChangePasswordModal } from '@/pages/account/ChangePasswordModal';
 import { useLogoutMutation } from '@/services/authApi';
+import { useGetBrandingQuery } from '@/services/settingsApi';
 import { baseApi } from '@/services/baseApi';
 import { RequirePermission } from './RequirePermission';
 import { visibleNavigation } from './navigation';
@@ -16,6 +17,7 @@ export const AppShell = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [logout] = useLogoutMutation();
+  const { data: branding } = useGetBrandingQuery();
   const [changingPassword, setChangingPassword] = useState(false);
   const items = useMemo(() => visibleNavigation(can), [can]);
 
@@ -32,7 +34,12 @@ export const AppShell = () => {
 
   return (
     <ShellLayout
-      sidebar={{ brand: 'Just Baked', brandMark: 'JB', items }}
+      sidebar={{
+        brand: branding?.companyName ?? 'Just Baked',
+        brandMark: 'JB',
+        logoUrl: branding?.logo ?? undefined,
+        items,
+      }}
       topbar={{
         notificationCount: 0,
         userName: user?.name,

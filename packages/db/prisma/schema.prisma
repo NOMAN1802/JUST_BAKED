@@ -165,3 +165,200 @@ model AuditLog {
   @@index([userId])
   @@map("audit_logs")
 }
+
+// ───────────────────────── Master data (FR-SET) ─────────────────────────
+// Rows used by any transaction are never deleted, only switched off (FR-SET-13).
+// Foreign keys use the default RESTRICT, so deleting a used row fails and the API asks to deactivate.
+
+/// FR-SET-02: business lines (Restaurant, Bakery, Catering, Frozen Food, …).
+model Section {
+  id        String                 @id @default(uuid()) @db.Uuid
+  name      String                 @unique
+  active    Boolean                @default(true)
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  foodItems FoodItem[]
+  extraCost ExtraCostTypeSection[]
+
+  @@map("sections")
+}
+
+/// FR-SET-03: factor = how many base units of its dimension one unit holds (kg = 1, g = 0.001, dozen = 12).
+model Unit {
+  id            String                 @id @default(uuid()) @db.Uuid
+  name          String                 @unique
+  symbol        String                 @unique
+  /// weight | volume | count (BR-02)
+  dimension     String
+  factor        Decimal                @db.Decimal(18, 6)
+  active        Boolean                @default(true)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  baseMaterials Material[]
+  purchaseFor   MaterialPurchaseUnit[]
+  foodItems     FoodItem[]
+
+  @@map("units")
+}
+
+/// FR-SET-04
+model MaterialCategory {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String     @unique
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  materials Material[]
+
+  @@map("material_categories")
+}
+
+/// FR-SET-04
+model ItemCategory {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String     @unique
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  foodItems FoodItem[]
+
+  @@map("item_categories")
+}
+
+/// FR-SET-05
+model Material {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  code                String                 @unique
+  name                String
+  categoryId          String                 @db.Uuid
+  category            MaterialCategory       @relation(fields: [categoryId], references: [id])
+  baseUnitId          String                 @db.Uuid
+  baseUnit            Unit                   @relation(fields: [baseUnitId], references: [id])
+  /// Usual price per base unit.
+  standardPrice       Decimal                @default(0) @db.Decimal(14, 4)
+  lowStockLimit       Decimal                @default(0) @db.Decimal(14, 3)
+  /// Reusable across productions, like frying oil (FR-OIL).
+  isReusable          Boolean                @default(false)
+  /// BR-02: kg per piece, for materials bought by count but used by weight.
+  countToWeightFactor Decimal?               @db.Decimal(14, 6)
+  active              Boolean                @default(true)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  purchaseUnits       MaterialPurchaseUnit[]
+  suppliers           SupplierMaterial[]
+
+  @@index([categoryId])
+  @@map("materials")
+}
+
+model MaterialPurchaseUnit {
+  materialId String   @db.Uuid
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  unitId     String   @db.Uuid
+  unit       Unit     @relation(fields: [unitId], references: [id])
+
+  @@id([materialId, unitId])
+  @@map("material_purchase_units")
+}
+
+/// FR-SET-06
+model Supplier {
+  id            String             @id @default(uuid()) @db.Uuid
+  name          String             @unique
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+  active        Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  materials     SupplierMaterial[]
+
+  @@map("suppliers")
+}
+
+model SupplierMaterial {
+  supplierId String   @db.Uuid
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  materialId String   @db.Uuid
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@id([supplierId, materialId])
+  @@map("supplier_materials")
+}
+
+/// FR-SET-07
+model FoodItem {
+  id              String       @id @default(uuid()) @db.Uuid
+  code            String       @unique
+  name            String
+  categoryId      String       @db.Uuid
+  category        ItemCategory @relation(fields: [categoryId], references: [id])
+  sectionId       String       @db.Uuid
+  section         Section      @relation(fields: [sectionId], references: [id])
+  unitId          String       @db.Uuid
+  unit            Unit         @relation(fields: [unitId], references: [id])
+  /// Used to compare items when splitting oil cost by output weight (SRS 5.4).
+  weightPerUnitKg Decimal?     @db.Decimal(14, 4)
+  /// Made by a recipe and used as an ingredient in other recipes (dough, sauce).
+  isPrepared      Boolean      @default(false)
+  lowStockLimit   Decimal?     @db.Decimal(14, 3)
+  active          Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([categoryId])
+  @@index([sectionId])
+  @@map("food_items")
+}
+
+/// FR-SET-08 / BR-07 / BR-08
+model ExtraCostType {
+  id           String                 @id @default(uuid()) @db.Uuid
+  name         String                 @unique
+  /// fixed_per_batch | percent_of_material | monthly_spread
+  chargeMethod String
+  defaultValue Decimal                @default(0) @db.Decimal(14, 4)
+  active       Boolean                @default(true)
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  sections     ExtraCostTypeSection[]
+
+  @@map("extra_cost_types")
+}
+
+model ExtraCostTypeSection {
+  extraCostTypeId String        @db.Uuid
+  extraCostType   ExtraCostType @relation(fields: [extraCostTypeId], references: [id], onDelete: Cascade)
+  sectionId       String        @db.Uuid
+  section         Section       @relation(fields: [sectionId], references: [id])
+
+  @@id([extraCostTypeId, sectionId])
+  @@map("extra_cost_type_sections")
+}
+
+/// FR-SET-09
+model LeftoverAction {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  /// keep_in_stock | convert_to_item | staff_meal | waste
+  effect    String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("leftover_actions")
+}
+
+/// FR-SET-10
+model AdjustmentReason {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  /// damage | count | both
+  appliesTo String   @default("both")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("adjustment_reasons")
+}

@@ -231,6 +231,18 @@ describe('roles (FR-USR-02, FR-USR-03, FR-USR-05)', () => {
     const inUse = await api().delete(`/api/v1/roles/${auditorRole}`).set(bearer(admin));
     expect(inUse.status).toBe(409);
   });
+
+  it('renaming a role keeps its permissions and kitchen restriction (no defaults on update)', async () => {
+    const kitchenRole = await roleId(SYSTEM_ROLES.kitchenStaff);
+    const res = await api()
+      .patch(`/api/v1/roles/${kitchenRole}`)
+      .set(bearer(admin))
+      .send({ name: 'Kitchen team' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.name).toBe('Kitchen team');
+    expect(res.body.data.restrictToOwnKitchen).toBe(true);
+    expect(res.body.data.permissions).toEqual(expect.arrayContaining(['production:create']));
+  });
 });
 
 describe('audit log (FR-AUD-01, FR-AUD-02, NFR-12)', () => {

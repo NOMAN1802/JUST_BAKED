@@ -7,6 +7,8 @@ import { orgRouter } from './modules/org/org.route';
 import { reportsRouter } from './modules/reports/reports.route';
 import { rolesRouter } from './modules/roles/roles.route';
 import { usersRouter } from './modules/users/users.route';
+import { masterRouter } from './modules/master/master.route';
+import { settingsRouter } from './modules/settings/settings.route';
 
 /** Every module router is mounted here under /api/v1. Everything after `authenticate` needs a login. */
 export const apiRouter = Router();
@@ -20,3 +22,5 @@ apiRouter.use('/users', usersRouter);
 apiRouter.use('/roles', rolesRouter);
 apiRouter.use('/audit-logs', auditRouter);
 apiRouter.use('/reports', reportsRouter);
+apiRouter.use('/master', masterRouter);
+apiRouter.use('/settings', settingsRouter);

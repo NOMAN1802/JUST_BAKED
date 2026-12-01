@@ -54,3 +54,18 @@ export const APP_LOCALE = {
   timeZone: 'Asia/Dhaka',
   dateFormat: 'DD/MM/YYYY',
 } as const;
+
+/**
+ * Update schema: every field optional and WITHOUT its create-time default, so a PATCH that leaves a
+ * field out never resets it. (zod keeps defaults under `.partial()`, which would silently overwrite
+ * data, e.g. wipe a role's permissions when only its name is changed.)
+ */
+export const partialWithoutDefaults = <T extends z.ZodRawShape>(schema: z.ZodObject<T>) => {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([k, s]) => [
+      k,
+      (s instanceof z.ZodDefault ? (s.unwrap() as z.ZodType) : (s as z.ZodType)).optional(),
+    ]),
+  );
+  return z.object(shape) as unknown as z.ZodObject<{ [K in keyof T]: z.ZodOptional<T[K]> }>;
+};

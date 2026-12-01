@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { partialWithoutDefaults } from './common';
 import { ACTIONS, MODULES, permissionKey, type PermissionKey } from './permissions';
 
 const permissionKeySchema = z.string().refine((v): v is PermissionKey => {
@@ -18,9 +19,9 @@ export const createRoleSchema = z.object({
 });
 export type CreateRoleInput = z.input<typeof createRoleSchema>;
 
-export const updateRoleSchema = createRoleSchema
-  .partial()
-  .extend({ active: z.boolean().optional() });
+export const updateRoleSchema = partialWithoutDefaults(createRoleSchema).extend({
+  active: z.boolean().optional(),
+});
 export type UpdateRoleInput = z.input<typeof updateRoleSchema>;
 
 export interface RoleDto {
