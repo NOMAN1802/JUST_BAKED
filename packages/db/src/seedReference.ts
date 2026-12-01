@@ -1,4 +1,4 @@
-import { DEFAULT_ROLES, SETTING_DEFAULTS } from '@jb/contracts';
+import { DEFAULT_ROLES, NOTIFICATION_TYPES, SETTING_DEFAULTS } from '@jb/contracts';
 import type { PrismaClient } from './generated/prisma/client';
 
 /**
@@ -91,6 +91,16 @@ export const seedReferenceData = async (prisma: PrismaClient) => {
   ];
   for (const r of reasons) {
     await prisma.adjustmentReason.upsert({ where: { name: r.name }, update: {}, create: r });
+  }
+
+  // FR-NTF-02: default notification routing, only for types not configured yet.
+  const roles = await prisma.role.findMany({ where: { code: { not: null } } });
+  for (const [type, def] of Object.entries(NOTIFICATION_TYPES)) {
+    if ((await prisma.notificationRule.count({ where: { type } })) > 0) continue;
+    const roleIds = roles
+      .filter((r) => (def.defaultRoles as readonly string[]).includes(r.code!))
+      .map((r) => r.id);
+    await prisma.notificationRule.createMany({ data: roleIds.map((roleId) => ({ type, roleId })) });
   }
 
   return { branch, store, kitchen };

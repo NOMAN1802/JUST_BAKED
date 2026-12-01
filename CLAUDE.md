@@ -44,6 +44,13 @@ with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_B
 - The UI uses `@jb/ui` first. Brand colour tokens: `brand`, `brand-dark`, `brand-light`, `success`, `warning`, `danger`.
 - Kitchen screens (production, oil batch, leftovers) need 48 px touch targets and must work on a 10" tablet.
 
+## Stock and approvals (Phase 4 pattern)
+
+- Stock moves ONLY through `apps/api/src/modules/stock/stock.service.ts` (`receive`, `consume`, `restateLot`), inside the caller's transaction. It locks the material's stock row, writes lots and ledger rows, and raises or resolves low-stock alerts.
+- Records needing approval use `lib/workflow.ts` (`assertEditable`, `assertNotOwnRecord`, `assertDateAllowed`) and a status `claim` (updateMany on the expected status) so two approvers can never act twice.
+- Notify with `notifyRoles` / `notifyUser` (routing comes from `notification_rules`, FR-NTF-02).
+- Document and lot numbers come from `nextNumber(tx, series, prefix)`, which is gapless and transaction-safe.
+
 ## Adding or changing a master list (Phase 3 pattern)
 
 Master lists share one generic stack. To add one:

@@ -14,6 +14,8 @@ export interface TopbarProps {
   userName?: string;
   userRole?: string;
   userMenu?: TopbarMenuItem[];
+  /** Replaces the default bell button (e.g. with a bell that opens a panel). */
+  bell?: ReactNode;
   /** Extra controls, such as the branch/kitchen picker. */
   children?: ReactNode;
 }
@@ -25,6 +27,7 @@ export const Topbar = ({
   userName,
   userRole,
   userMenu = [],
+  bell,
   children,
 }: TopbarProps) => {
   const [open, setOpen] = useState(false);
@@ -48,19 +51,21 @@ export const Topbar = ({
         <Menu className="h-5 w-5" />
       </button>
       <div className="flex flex-1 items-center gap-3">{children}</div>
-      <button
-        type="button"
-        onClick={onNotificationsClick}
-        className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-        aria-label={`Notifications (${notificationCount})`}
-      >
-        <Bell className="h-5 w-5" />
-        {notificationCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
-            {notificationCount > 99 ? '99+' : notificationCount}
-          </span>
-        )}
-      </button>
+      {bell ?? (
+        <button
+          type="button"
+          onClick={onNotificationsClick}
+          className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+          aria-label={`Notifications (${notificationCount})`}
+        >
+          <Bell className="h-5 w-5" />
+          {notificationCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
+              {notificationCount > 99 ? '99+' : notificationCount}
+            </span>
+          )}
+        </button>
+      )}
       {userName && (
         <div className="relative" ref={ref}>
           <button

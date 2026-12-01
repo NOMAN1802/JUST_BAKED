@@ -25,3 +25,13 @@ export const kitchenScope = (req: Request): string | null => {
   if (!auth.kitchenId) throw AppError.forbidden('Your account is not linked to a kitchen');
   return auth.kitchenId;
 };
+
+/** Passes when the user holds any one of the permissions (e.g. stock views for buyers and counters). */
+export const authorizeAny =
+  (...keys: `${Module}:${Action}`[]): RequestHandler =>
+  (req, _res, next) => {
+    const auth = req.auth;
+    if (!auth) throw AppError.unauthorized();
+    if (!auth.isAdmin && !keys.some((k) => auth.permissions.has(k))) throw AppError.forbidden();
+    next();
+  };

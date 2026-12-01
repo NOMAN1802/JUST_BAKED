@@ -5,6 +5,7 @@ import { ShellLayout } from '@jb/ui';
 import { clearSession } from '@/features/auth/authSlice';
 import { useAppDispatch } from '@/hooks/store';
 import { usePermissions } from '@/hooks/usePermissions';
+import { NotificationBell } from '@/components/NotificationBell';
 import { ChangePasswordModal } from '@/pages/account/ChangePasswordModal';
 import { useLogoutMutation } from '@/services/authApi';
 import { useGetBrandingQuery } from '@/services/settingsApi';
@@ -41,7 +42,7 @@ export const AppShell = () => {
         items,
       }}
       topbar={{
-        notificationCount: 0,
+        bell: <NotificationBell />,
         userName: user?.name,
         userRole: user?.role.name,
         userMenu: [

@@ -15,6 +15,7 @@ import { Button, PageHeader, SelectField, TextField } from '@jb/ui';
 import { usePermissions } from '@/hooks/usePermissions';
 import { errorMessage } from '@/lib/apiError';
 import { ForbiddenPage } from '@/pages/ForbiddenPage';
+import { NotificationRulesCard } from './NotificationRulesCard';
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '@/services/settingsApi';
 
 const LOGO_MAX_BYTES = 200 * 1024;
@@ -259,6 +260,7 @@ export const SettingsPage = () => {
           'days',
         )}
       </Section>
+      <NotificationRulesCard />
     </form>
   );
 };
