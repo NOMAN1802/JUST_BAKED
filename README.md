@@ -1,6 +1,6 @@
 # Just Baked: Supply Management System
 
-A Turborepo monorepo (pnpm). Read `CLAUDE.md` for the rules and `Doc/PROJECT_PLAN.md` for the plan.
+A Turborepo monorepo (pnpm). Read `CLAUDE.md` for the rules, `Doc/PROJECT_PLAN.md` for the plan and `Doc/WORKLOG.md` for progress and how to resume.
 
 ## Quick start
 

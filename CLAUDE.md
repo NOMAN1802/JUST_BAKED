@@ -2,7 +2,7 @@
 
 A web app that tracks raw materials from purchase → store → recipe production → finished food → imported sales,
 with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_Baked_SRS.pdf` (requirement IDs such as
-`FR-PUR-04`, rules `BR-xx`, acceptance tests `AT-xx`) and `Doc/Just_Baked_PRD.pdf`. The build plan is `Doc/PROJECT_PLAN.md`.
+`FR-PUR-04`, rules `BR-xx`, acceptance tests `AT-xx`) and `Doc/Just_Baked_PRD.pdf`. The build plan is `Doc/PROJECT_PLAN.md`; progress, decisions and the next step are in `Doc/WORKLOG.md` (update it at the end of each phase).
 
 ## Working rules
 
