@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import '@jb/ui/tokens.css';
+
+/* Let Tailwind see the class names used inside the shared ui package. */
+@source '../../../packages/ui/src';

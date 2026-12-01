@@ -1,0 +1,25 @@
+{
+  "name": "@jb/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "build": "tsdown",
+    "start": "node --env-file-if-exists=../../.env dist/index.js",
+    "lint": "eslint .",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@jb/contracts": "workspace:*",
+    "@jb/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@jb/config": "workspace:*",
+    "@types/node": "^24.10.1",
+    "eslint": "^10.16.0",
+    "tsdown": "^0.23.7",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}

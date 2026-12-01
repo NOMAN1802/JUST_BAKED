@@ -1,0 +1,4 @@
+{
+  "extends": "@jb/config/tsconfig/react.json",
+  "include": ["src"]
+}

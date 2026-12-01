@@ -1,0 +1,27 @@
+{
+  "name": "just-baked",
+  "private": true,
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run lint typecheck test build",
+    "db:generate": "turbo run db:generate",
+    "db:migrate": "pnpm --filter @jb/db db:migrate",
+    "db:up": "docker compose up -d postgres",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:seed": "pnpm --filter @jb/db db:seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.7.2",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3"
+  }
+}

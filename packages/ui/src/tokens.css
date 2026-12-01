@@ -1,0 +1,59 @@
+/*
+ * Just Baked design tokens (Tailwind v4 @theme).
+ * Layout language is based on INV-KINPOWER; the brand is warm caramel instead of indigo.
+ * Import after `@import "tailwindcss";` in the app stylesheet.
+ */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+@theme {
+  --font-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
+
+  --color-brand: #c46a2b;
+  --color-brand-dark: #8f4a1c;
+  --color-brand-light: #fbeadc;
+  --color-success: #14c08a;
+  --color-warning: #ffb347;
+  --color-danger: #ff5f6d;
+  --color-muted: #94a3b8;
+
+  --shadow-card: 0 20px 45px rgba(15, 23, 42, 0.08);
+}
+
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+    color: #0f172a;
+    background-color: #f7f8fb;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-image: radial-gradient(circle at 20% 20%, rgba(196, 106, 43, 0.1), transparent 45%);
+  }
+}
+
+@layer components {
+  .sidebar-nav {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .sidebar-nav::-webkit-scrollbar {
+    width: 3px;
+  }
+  .sidebar-nav::-webkit-scrollbar-track {
+    background: #334155;
+    border-radius: 2px;
+  }
+  .sidebar-nav::-webkit-scrollbar-thumb {
+    background: #64748b;
+    border-radius: 2px;
+  }
+}

@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import { authenticate } from './middlewares/authenticate';
+import { auditRouter } from './modules/audit/audit.route';
+import { authRouter } from './modules/auth/auth.route';
+import { healthRouter } from './modules/health/health.route';
+import { orgRouter } from './modules/org/org.route';
+import { reportsRouter } from './modules/reports/reports.route';
+import { rolesRouter } from './modules/roles/roles.route';
+import { usersRouter } from './modules/users/users.route';
+
+/** Every module router is mounted here under /api/v1. Everything after `authenticate` needs a login. */
+export const apiRouter = Router();
+
+apiRouter.use('/health', healthRouter);
+apiRouter.use('/auth', authRouter);
+
+apiRouter.use(authenticate);
+apiRouter.use('/org', orgRouter);
+apiRouter.use('/users', usersRouter);
+apiRouter.use('/roles', rolesRouter);
+apiRouter.use('/audit-logs', auditRouter);
+apiRouter.use('/reports', reportsRouter);

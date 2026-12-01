@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+dist
+coverage
+Doc/*.pdf
+packages/db/src/generated

@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+minimumReleaseAgeExclude:
+  - lucide-react@1.85.0
+  - jose@6.2.19
+
+# Packages allowed to run install scripts (pnpm blocks them by default).
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
