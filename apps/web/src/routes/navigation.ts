@@ -1,5 +1,6 @@
 import {
   Boxes,
+  Calculator,
   ChefHat,
   ClipboardCheck,
   CookingPot,
@@ -101,6 +102,7 @@ export const appNavigation: AppNavItem[] = [
     needs: 'finishedStock:view',
     phase: 5,
   },
+  { label: 'Costing', to: '/costing', icon: Calculator, needs: 'reports:view', phase: 7 },
   {
     label: 'Sales import',
     icon: Upload,

@@ -13,7 +13,8 @@ export const recostProduction = async (
   tx: Db,
   productionId: string,
   patch: { materialCost?: Dec; oilCost?: Dec; costStatus?: CostStatus },
-  reason: { ref: string; userId: string },
+  /** userId is null when the scheduled worker re-costs. */
+  reason: { ref: string; userId: string | null },
 ) => {
   const p = await tx.production.findUniqueOrThrow({
     where: { id: productionId },
@@ -23,6 +24,11 @@ export const recostProduction = async (
   const oilCost = patch.oilCost ?? dec(p.oilCost.toFixed());
   let extras = new D(0);
   for (const x of p.extraCosts) {
+    // A monthly amount already spread at month end keeps its share (BR-08).
+    if (x.method === 'monthly_spread') {
+      extras = extras.plus(x.amount?.toFixed() ?? '0');
+      continue;
+    }
     const amount = extraCost({
       method: x.method as 'fixed_per_batch',
       value: x.value.toFixed(),

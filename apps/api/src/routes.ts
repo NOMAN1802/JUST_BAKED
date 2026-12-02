@@ -19,12 +19,16 @@ import { productionRouter } from './modules/production/production.route';
 import { recipesRouter } from './modules/recipes/recipes.route';
 import { leftoversRouter } from './modules/leftovers/leftovers.route';
 import { oilRouter } from './modules/oil/oil.route';
+import { costingRouter } from './modules/costing/costing.route';
+import { internalRouter } from './modules/costing/internal.route';
 
 /** Every module router is mounted here under /api/v1. Everything after `authenticate` needs a login. */
 export const apiRouter = Router();
 
 apiRouter.use('/health', healthRouter);
 apiRouter.use('/auth', authRouter);
+/** Worker-only endpoints, guarded by WORKER_TOKEN instead of a user session. */
+apiRouter.use('/internal', internalRouter);
 
 apiRouter.use(authenticate);
 apiRouter.use('/org', orgRouter);
@@ -42,5 +46,6 @@ apiRouter.use('/production', productionRouter);
 apiRouter.use('/finished-stock', finishedRouter);
 apiRouter.use('/oil-batches', oilRouter);
 apiRouter.use('/leftovers', leftoversRouter);
+apiRouter.use('/costing', costingRouter);
 apiRouter.use('/approvals', approvalsRouter);
 apiRouter.use('/notifications', notificationsRouter);

@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (2 Dec 2026)
 
-**Phases 0–5 are on `main`. Phase 6 is built and tested but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 7: Costing.**
+**Phases 0–6 are on `main` (Phase 6 = `844f44a`). Phase 7 (costing) is built, tested and browser-checked, but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 8: Sales integration.**
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -17,13 +17,13 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 3     | Setup and master data, Excel import/export, settings                                              | `7616a14` | ✅             |
 | 4     | Purchases, FIFO stock, approvals, alerts, notifications (AT-01/02/03/08 end to end)               | `b793e75` | ✅             |
 | 5     | Recipes, production, finished stock (AT-01/03/04/07 end to end)                                   | `6336c6e` | ✅             |
-| 6     | Oil batches, leftovers, material returns (AT-05/06/11 end to end)                                 | –         | ✅ uncommitted |
-| 7     | Costing (FR-CST)                                                                                  | –         | ⏭ next         |
-| 8     | Sales integration (FR-SAL)                                                                        | –         |                |
+| 6     | Oil batches, leftovers, material returns (AT-05/06/11 end to end)                                 | `844f44a` | ✅             |
+| 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | –         | ✅ uncommitted |
+| 8     | Sales integration (FR-SAL)                                                                        | –         | ⏭ next         |
 | 9     | Dashboard and reports (FR-DSH, FR-RPT)                                                            | –         |                |
 | 10    | Hardening and go-live                                                                             | –         |                |
 
-**Checks:** `pnpm check` is green (23/23 tasks). Tests: 56 domain, 95 API integration, 3 UI. Phases 5 and 6 were checked in the browser at tablet size.
+**Checks:** `pnpm check` is green (23/23 tasks). Tests: 59 domain, 99 API integration, 3 UI. Phases 5–7 were checked in the browser.
 
 ---
 
@@ -59,6 +59,7 @@ pnpm dev
   - OIL-000001: 8 kg, closed with 6 kg carried into OIL-000002, which is still open. B = ৳400, all of it shared to PRD-000003.
   - PRD-000003: 20 Chicken fry, final cost ৳436.25 (৳21.8125/pc).
   - LFT-000001: 3 Sponge cakes as waste, ৳21.47.
+- Phase 7 checks: extra cost type "Rent", a monthly amount of ৳3,000 for Restaurant. It has not been spread for any month yet.
 
 ---
 
@@ -158,6 +159,26 @@ pnpm dev
 - **Kitchen lookups:** `/oil-batches/options` and `/leftovers/options` serve kitchen staff, who have no master-data access.
 - **Approvals inbox:** now also lists oil batches, top-ups, discard requests and leftovers.
 
+### Phase 7: Costing
+
+- **Month-end spreading (FR-CST-03, BR-08):**
+  - Each monthly-amount extra cost type is spread once per month (`MonthlySpread`, unique per month and type). It goes over that month's approved productions in the type's sections (all sections if none are set), in proportion to material cost, with rounding to the last production.
+  - Each share is a `monthly_spread` extra cost on the production. The production is re-costed with `recostProduction`, which keeps spread shares as they are, and its remaining output is revalued.
+  - A month can only be spread after it has ended. If a month has no productions to carry an amount, it is recorded as unallocated.
+  - The Admin runs it from Costing → Month end (`settings:edit`) and can enter the real amount.
+  - The worker calls `POST /api/v1/internal/month-end` at 00:30 Dhaka time on the 1st, plus once at startup to catch up. It sends the `x-worker-token` header, checked against `WORKER_TOKEN`; scheduled jobs are off if that is unset.
+  - Until a month is spread, the breakdown shows an estimate at the previous month's rate (amount ÷ material cost). The estimate is not part of the total.
+- **Cost breakdown (FR-CST-04, PRD Part D):** `GET /costing/breakdown` groups by item, section, kitchen, day or month. It shows:
+  - purchase price and purchase charges, taken from the lots used (purchase line base price against landed cost)
+  - materials, prepared items, oil share and extra costs (including monthly)
+  - total and unit cost (per item)
+  - waste and staff meal (BR-11)
+
+  Sales and margin are left empty for Phase 8.
+
+- **Variance (FR-CST-05):** approval stores `estimatedCost`, the recipe estimate at today's FIFO cost × batches, before stock moves. `GET /costing/variance` lists actual against estimate and output against plan, biggest gaps first. Productions approved before Phase 7 have no estimate.
+- **Access:** Costing screens need `reports:view` (Admin, Manager, Store keeper); kitchen staff cannot see them.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -182,7 +203,18 @@ pnpm dev
 - **Bug found in the Phase 6 browser check and fixed:** if a production or oil batch saved but failed to submit, pressing Send again created a second draft. The form now opens the saved draft instead, and it checks for a missing oil batch before saving.
 - **Bug found in the browser check and fixed:** in the recipe form, picking an ingredient showed the wrong unit (g instead of kg), because the unit list hadn't re-rendered yet. The unit dropdown is now driven by the form value, and the base unit is listed first.
 
-## Next: Phase 7, Costing
+## Next: Phase 8, Sales integration
+
+Scope: FR-SAL-01…09. Done when AT-09 (same CSV imported twice gives no duplicates) and AT-10 (unknown item held for mapping, then imported) pass.
+
+Things to remember:
+
+- **Finished stock:** sales take finished stock FIFO with `consumeFinished`. That needs an `allowShortage` option like the raw-material `consume`; short sales are imported and flagged (FR-SAL-07, BR-12 exception). Record cost of goods sold per line.
+- **Breakdown columns:** fill `sales`, `margin` and `marginPct` in the cost breakdown (BR-09/10, `margin` in the domain). The PRD burger example (19 sold at ৳180 → ৳3,420 sales, ৳1,120 margin) should then pass end to end.
+- **Duplicates:** `saleDedupKey` is already in the domain (AT-09). Add a sales-sync job to `apps/worker/src/jobs.ts` the same way as month end (an internal endpoint plus the worker token).
+- **Open item:** the client still has to provide sales app API docs or a sample CSV.
+
+## Phase 7 plan notes (done): Costing
 
 Scope: FR-CST-01…05 and the month-end spreading job in the worker. Done when the cost breakdown screen matches the PRD burger example.
 

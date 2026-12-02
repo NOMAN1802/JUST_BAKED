@@ -32,6 +32,9 @@ import { LeftoversPage } from '@/pages/leftovers/LeftoversPage';
 import { OilBatchDetailPage } from '@/pages/oil/OilBatchDetailPage';
 import { OilBatchFormPage } from '@/pages/oil/OilBatchFormPage';
 import { OilBatchesPage } from '@/pages/oil/OilBatchesPage';
+import { CostBreakdownPage } from '@/pages/costing/CostBreakdownPage';
+import { MonthEndPage } from '@/pages/costing/MonthEndPage';
+import { VariancePage } from '@/pages/costing/VariancePage';
 import { AppShell } from '@/routes/AppShell';
 import { RequireAuth } from '@/routes/RequireAuth';
 
@@ -89,6 +92,9 @@ export const App = () => (
       <Route path="leftovers" element={<LeftoversPage />} />
       <Route path="leftovers/new" element={<LeftoverFormPage />} />
       <Route path="leftovers/:id" element={<LeftoverDetailPage />} />
+      <Route path="costing" element={<CostBreakdownPage />} />
+      <Route path="costing/variance" element={<VariancePage />} />
+      <Route path="costing/month-end" element={<MonthEndPage />} />
       <Route path="finished-stock" element={<FinishedStockPage />} />
       <Route path="finished-stock/daily" element={<FinishedDailySheetPage />} />
       <Route path="setup" element={<SetupHubPage />} />

@@ -311,6 +311,9 @@ export interface ProductionDto extends ProductionSummaryDto {
     value: string;
     amount: string | null;
   }[];
+  /** FR-CST-05: the recipe's estimated cost at approval, and actual minus that. */
+  estimatedCost: string | null;
+  costVariance: string | null;
   /** FR-CST-01, set on approval. */
   costs: {
     materialCost: string;

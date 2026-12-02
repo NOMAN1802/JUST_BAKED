@@ -41,7 +41,12 @@ import {
 import type { AuthContext } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { notifyRoles, notifyUser } from '../notifications/notify';
-import { foodItemRef, ingredientOf } from '../recipes/recipes.service';
+import {
+  estimateVersion,
+  foodItemRef,
+  ingredientOf,
+  versionInclude,
+} from '../recipes/recipes.service';
 import { recostProduction } from './production.costing';
 import {
   consumeFinished,
@@ -145,6 +150,9 @@ const toDto = async (c: Db, p: ProductionRow): Promise<ProductionDto> => {
       value: s(x.value),
       amount: x.amount ? x.amount.toFixed(2) : null,
     })),
+    estimatedCost: p.estimatedCost ? p.estimatedCost.toFixed(2) : null,
+    costVariance:
+      approved && p.estimatedCost ? p.totalCost.minus(p.estimatedCost).toFixed(2) : null,
     costs: approved
       ? {
           materialCost: p.materialCost.toFixed(2),
@@ -592,6 +600,14 @@ export const approveProduction = async (
       assertStatus(p, 'submitted');
       assertNotOwnRecord(p, auth);
       await assertNoShortages(tx, p);
+      // FR-CST-05: what the recipe says this should cost, at today's FIFO prices, before stock moves.
+      const version = await tx.recipeVersion.findUniqueOrThrow({
+        where: { id: p.recipeVersionId },
+        include: versionInclude,
+      });
+      const estimate = (await estimateVersion(tx, version, p.storeId)).total.times(
+        p.batches.toFixed(),
+      );
       if (p.lines.some((l) => l.fromOilBatch)) {
         if (!p.oilBatch || p.oilBatch.status !== 'open')
           throw AppError.conflict(
@@ -678,6 +694,7 @@ export const approveProduction = async (
         where: { id },
         data: {
           costStatus,
+          estimatedCost: estimate.toFixed(2),
           materialCost: materialCost.toFixed(2),
           preparedItemCost: preparedItemCost.toFixed(2),
           oilCost: '0',

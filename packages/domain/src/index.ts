@@ -10,6 +10,7 @@ export * from './extraCost';
 export * from './fifo';
 export * from './landedCost';
 export * from './margin';
+export * from './months';
 export * from './oil';
 export * from './production';
 export * from './recipes';

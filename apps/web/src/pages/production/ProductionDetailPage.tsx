@@ -292,6 +292,19 @@ export const ProductionDetailPage = () => {
                   <p className="flex justify-between font-semibold text-brand-dark">
                     Per {unit} <span>{fmtRate(p.costs.unitCost, unit)}</span>
                   </p>
+                  {p.estimatedCost && (
+                    <p className="flex justify-between text-xs text-slate-500">
+                      Recipe estimate {formatMoney(p.estimatedCost)}
+                      {p.costVariance && (
+                        <span
+                          className={D(p.costVariance).gt(0) ? 'text-rose-700' : 'text-emerald-700'}
+                        >
+                          {D(p.costVariance).gt(0) ? '+' : ''}
+                          {formatMoney(p.costVariance)}
+                        </span>
+                      )}
+                    </p>
+                  )}
                   {p.outputLot && (
                     <p className="pt-2 text-xs text-slate-500">
                       Finished lot{' '}
