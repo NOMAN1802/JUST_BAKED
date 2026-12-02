@@ -4,7 +4,7 @@ import { nextMonthStartRun } from '@jb/domain';
  * Background jobs. The API owns the business logic (only its stock module may revalue lots); the
  * worker only decides when to run and calls the API's internal endpoints with WORKER_TOKEN.
  * - month-end-spread  1st of month 00:30 Dhaka  (FR-CST-03, BR-08)   Phase 7
- * - sales-sync        every 60 min + on demand  (FR-SAL-01, SRS 8.1)  Phase 8
+ * - sales-sync        every 5 min ask; API runs it per Settings  (FR-SAL-01)
  */
 export interface JobDefinition {
   name: string;
@@ -38,6 +38,16 @@ export const jobs: JobDefinition[] = [
     catchUp: true,
     run: async () => {
       await callInternal('month-end');
+    },
+  },
+  {
+    name: 'sales-sync',
+    // Asks every 5 minutes; the API syncs only when the interval set in Settings has passed and a
+    // sales app connection exists (FR-SAL-01, SRS 8.1).
+    next: (now) => new Date(now.getTime() + 5 * 60 * 1000),
+    catchUp: true,
+    run: async () => {
+      await callInternal('sales-sync');
     },
   },
 ];

@@ -85,8 +85,9 @@ export interface CostBreakdownRow {
   /** Step 5 (BR-11): leftovers thrown away or eaten by staff, at cost. */
   wasteCost: string;
   staffMealCost: string;
-  /** Step 6: from imported sales (Phase 8). */
+  /** Step 6 (BR-09/10): net sales, cost of goods sold (finished lots FIFO) and gross margin. */
   sales: string | null;
+  cogs: string | null;
   margin: string | null;
   marginPct: string | null;
 }

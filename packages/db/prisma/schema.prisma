@@ -337,6 +337,8 @@ model FoodItem {
   finishedLedger   FinishedLedger[]
   finishedStocks   FinishedStock[]
   leftovers        Leftover[]       @relation("LeftoverItem")
+  salesLines       SalesLine[]
+  itemMappings     ItemMapping[]
   convertedInto    Leftover[]       @relation("LeftoverTarget")
 
   @@index([categoryId])
@@ -1129,4 +1131,102 @@ model MonthlySpread {
 
   @@unique([month, extraCostTypeId])
   @@map("monthly_spreads")
+}
+
+// ───────────────────────── Sales integration (FR-SAL) ─────────────────────────
+
+/// FR-SAL-09: one import (API sync, file or manual entry) and what happened to its lines.
+model SalesImportRun {
+  id             String      @id @default(uuid()) @db.Uuid
+  number         String      @unique
+  /// api | csv | manual
+  source         String
+  /// running | completed | completed_with_errors | failed
+  status         String      @default("running")
+  fileName       String?
+  startedAt      DateTime    @default(now())
+  finishedAt     DateTime?
+  /// Null for the scheduled worker.
+  createdById    String?     @db.Uuid
+  linesRead      Int         @default(0)
+  imported       Int         @default(0)
+  skipped        Int         @default(0)
+  failed         Int         @default(0)
+  pendingMapping Int         @default(0)
+  shortages      Int         @default(0)
+  /// Rows that could not be read, with their errors (downloadable for fixing).
+  errorRows      Json?
+  message        String?
+  /// API sync: sales changed up to this time were fetched (SRS 8.1).
+  syncedUntil    DateTime?
+  lines          SalesLine[]
+
+  @@index([startedAt])
+  @@map("sales_import_runs")
+}
+
+/// FR-SAL-06: one sale line. `dedupKey` makes a re-import skip it (FR-SAL-05).
+model SalesLine {
+  id             String         @id @default(uuid()) @db.Uuid
+  runId          String         @db.Uuid
+  run            SalesImportRun @relation(fields: [runId], references: [id])
+  dedupKey       String         @unique
+  source         String
+  externalSaleId String?
+  lineNo         Int?
+  receiptNo      String?
+  saleDate       DateTime       @db.Date
+  saleTime       String?
+  branchId       String         @db.Uuid
+  storeId        String         @db.Uuid
+  kitchenId      String?        @db.Uuid
+  outlet         String?
+  itemCode       String?
+  itemName       String?
+  /// FR-SAL-04 mapping key (CODE:… or NAME:…).
+  mappingKey     String
+  foodItemId     String?        @db.Uuid
+  foodItem       FoodItem?      @relation(fields: [foodItemId], references: [id])
+  /// Negative for returns (FR-SAL-08).
+  qty            Decimal        @db.Decimal(14, 3)
+  unitPrice      Decimal?       @db.Decimal(14, 2)
+  discount       Decimal        @default(0) @db.Decimal(14, 2)
+  netAmount      Decimal        @db.Decimal(14, 2)
+  /// pending_mapping | posted
+  status         String
+  /// BR-09: cost of goods sold from finished lots, FIFO.
+  cogs           Decimal?       @db.Decimal(14, 2)
+  /// FR-SAL-07: quantity sold that finished stock did not hold.
+  shortageQty    Decimal?       @db.Decimal(14, 3)
+  postedAt       DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@index([saleDate])
+  @@index([status, mappingKey])
+  @@index([foodItemId, saleDate])
+  @@map("sales_lines")
+}
+
+/// FR-SAL-04: an external item, mapped once to a food item.
+model ItemMapping {
+  id           String   @id @default(uuid()) @db.Uuid
+  key          String   @unique
+  externalCode String?
+  externalName String?
+  foodItemId   String   @db.Uuid
+  foodItem     FoodItem @relation(fields: [foodItemId], references: [id])
+  createdById  String?  @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@map("item_mappings")
+}
+
+/// SRS 8.2: a saved column map, so a file with other column names imports without editing.
+model ColumnMapping {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  columnMap Json
+  updatedAt DateTime @updatedAt
+
+  @@map("column_mappings")
 }

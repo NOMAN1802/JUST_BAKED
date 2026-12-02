@@ -35,6 +35,9 @@ import { OilBatchesPage } from '@/pages/oil/OilBatchesPage';
 import { CostBreakdownPage } from '@/pages/costing/CostBreakdownPage';
 import { MonthEndPage } from '@/pages/costing/MonthEndPage';
 import { VariancePage } from '@/pages/costing/VariancePage';
+import { SalesImportPage } from '@/pages/sales/SalesImportPage';
+import { ManualSalesPage, SalesMappingPage } from '@/pages/sales/SalesMappingPages';
+import { SalesRunDetailPage, SalesRunsPage } from '@/pages/sales/SalesRunsPage';
 import { AppShell } from '@/routes/AppShell';
 import { RequireAuth } from '@/routes/RequireAuth';
 
@@ -92,6 +95,11 @@ export const App = () => (
       <Route path="leftovers" element={<LeftoversPage />} />
       <Route path="leftovers/new" element={<LeftoverFormPage />} />
       <Route path="leftovers/:id" element={<LeftoverDetailPage />} />
+      <Route path="sales/runs" element={<SalesRunsPage />} />
+      <Route path="sales/runs/:id" element={<SalesRunDetailPage />} />
+      <Route path="sales/import" element={<SalesImportPage />} />
+      <Route path="sales/mapping" element={<SalesMappingPage />} />
+      <Route path="sales/manual" element={<ManualSalesPage />} />
       <Route path="costing" element={<CostBreakdownPage />} />
       <Route path="costing/variance" element={<VariancePage />} />
       <Route path="costing/month-end" element={<MonthEndPage />} />

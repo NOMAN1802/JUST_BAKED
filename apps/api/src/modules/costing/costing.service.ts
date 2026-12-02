@@ -16,6 +16,7 @@ import type { Prisma } from '@jb/db';
 import {
   D,
   dec,
+  margin,
   monthHasEnded,
   monthOf,
   monthRange,
@@ -195,6 +196,9 @@ const zero = () => ({
   totalCost: new D(0),
   wasteCost: new D(0),
   staffMealCost: new D(0),
+  sales: new D(0),
+  cogs: new D(0),
+  salesLines: 0,
 });
 type Acc = ReturnType<typeof zero>;
 const money = (v: Dec) => v.toFixed(2);
@@ -324,6 +328,30 @@ export const costBreakdown = async (raw: CostBreakdownQuery): Promise<CostBreakd
       acc.totalCost = acc.totalCost.plus(p.totalCost.toFixed());
     }
   }
+  // Step 6 (BR-09/10): imported sales and their cost of goods sold, FIFO from finished lots.
+  const sales = await db().salesLine.findMany({
+    where: {
+      status: 'posted',
+      saleDate: range,
+      ...(q.foodItemId ? { foodItemId: q.foodItemId } : {}),
+      ...(q.sectionId ? { foodItem: { sectionId: q.sectionId } } : {}),
+      ...(q.kitchenId ? { kitchenId: q.kitchenId } : {}),
+    },
+    include: { foodItem: { include: { unit: true, section: true } } },
+  });
+  const kitchens = new Map((await db().kitchen.findMany()).map((k) => [k.id, k]));
+  for (const sl of sales) {
+    const kitchen = kitchens.get(sl.kitchenId ?? '') ?? { id: 'none', name: 'No kitchen' };
+    const a = accFor(
+      keyOf({ foodItem: sl.foodItem!, section: sl.foodItem!.section, kitchen, date: sl.saleDate }),
+    );
+    for (const acc of [a, total]) {
+      acc.sales = acc.sales.plus(sl.netAmount.toFixed());
+      acc.cogs = acc.cogs.plus(sl.cogs?.toFixed() ?? '0');
+      acc.salesLines += 1;
+    }
+  }
+
   for (const l of leftovers) {
     const a = accFor(keyOf({ ...l, section: l.foodItem.section }));
     for (const acc of [a, total]) {
@@ -332,6 +360,16 @@ export const costBreakdown = async (raw: CostBreakdownQuery): Promise<CostBreakd
     }
   }
 
+  const salesPart = (acc: Acc) => {
+    if (!acc.salesLines) return { sales: null, cogs: null, margin: null, marginPct: null };
+    const m = margin(acc.sales, acc.cogs);
+    return {
+      sales: money(acc.sales),
+      cogs: money(acc.cogs),
+      margin: money(m.grossMargin),
+      marginPct: m.marginPct ? m.marginPct.toDecimalPlaces(1).toFixed() : null,
+    };
+  };
   const common = (acc: Acc) => ({
     productions: acc.productions,
     provisional: acc.provisional,
@@ -346,9 +384,7 @@ export const costBreakdown = async (raw: CostBreakdownQuery): Promise<CostBreakd
     totalCost: money(acc.totalCost),
     wasteCost: money(acc.wasteCost),
     staffMealCost: money(acc.staffMealCost),
-    sales: null,
-    margin: null,
-    marginPct: null,
+    ...salesPart(acc),
   });
   const rows: CostBreakdownRow[] = [...groups.entries()]
     .map(([key, g]) => ({

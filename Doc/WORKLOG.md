@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (2 Dec 2026)
 
-**Phases 0–6 are on `main` (Phase 6 = `844f44a`). Phase 7 (costing) is built, tested and browser-checked, but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 8: Sales integration.**
+**Phases 0–7 are on `main` (Phase 7 = `f10717c`). Phase 8 (sales integration) is built, tested and browser-checked, but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 9: Dashboard and reports.**
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -18,12 +18,12 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 4     | Purchases, FIFO stock, approvals, alerts, notifications (AT-01/02/03/08 end to end)               | `b793e75` | ✅             |
 | 5     | Recipes, production, finished stock (AT-01/03/04/07 end to end)                                   | `6336c6e` | ✅             |
 | 6     | Oil batches, leftovers, material returns (AT-05/06/11 end to end)                                 | `844f44a` | ✅             |
-| 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | –         | ✅ uncommitted |
-| 8     | Sales integration (FR-SAL)                                                                        | –         | ⏭ next         |
-| 9     | Dashboard and reports (FR-DSH, FR-RPT)                                                            | –         |                |
+| 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
+| 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | –         | ✅ uncommitted |
+| 9     | Dashboard and reports (FR-DSH, FR-RPT)                                                            | –         | ⏭ next         |
 | 10    | Hardening and go-live                                                                             | –         |                |
 
-**Checks:** `pnpm check` is green (23/23 tasks). Tests: 59 domain, 99 API integration, 3 UI. Phases 5–7 were checked in the browser.
+**Checks:** `pnpm check` is green (23/23 tasks). Tests: 64 domain, 109 API integration, 3 UI. Phases 5–8 were checked in the browser.
 
 ---
 
@@ -60,6 +60,9 @@ pnpm dev
   - PRD-000003: 20 Chicken fry, final cost ৳436.25 (৳21.8125/pc).
   - LFT-000001: 3 Sponge cakes as waste, ৳21.47.
 - Phase 7 checks: extra cost type "Rent", a monthly amount of ৳3,000 for Restaurant. It has not been spread for any month yet.
+- Phase 8 checks:
+  - SIR-000001 (till-test.csv): 5 Chicken fry for ৳500 imported (COGS ৳109.06), CAKE-OLD mapped to Sponge cake (2 for ৳300), and 1 bad row kept.
+  - SIR-000002: the same file again, with both lines skipped as duplicates.
 
 ---
 
@@ -179,6 +182,33 @@ pnpm dev
 - **Variance (FR-CST-05):** approval stores `estimatedCost`, the recipe estimate at today's FIFO cost × batches, before stock moves. `GET /costing/variance` lists actual against estimate and output against plan, biggest gaps first. Productions approved before Phase 7 have no estimate.
 - **Access:** Costing screens need `reports:view` (Admin, Manager, Store keeper); kitchen staff cannot see them.
 
+### Phase 8: Sales integration
+
+- **File import (FR-SAL-02, SRS 8.2):**
+  - CSV or .xlsx files arrive as base64 JSON (the API body limit is 10 MB).
+  - Columns match the SRS names in any case, or a saved column map (`ColumnMapping`, "Save this column map as").
+  - The preview shows every row as new, needs mapping, already imported or error. If required columns are missing, it returns the headers so the screen can ask for the matching.
+  - The import saves the valid rows. Invalid rows are kept on the run (`errorRows`) and can be downloaded as CSV (FR-SAL-09).
+  - Row rules are in the domain (`parseSaleRow`): DD/MM/YYYY dates, ৳ and thousands separators accepted, and returns must be negative in both quantity and amount.
+- **Duplicates (FR-SAL-05, AT-09):** each line has a unique `dedupKey`.
+  - A CSV line with a receipt and a line number is keyed like an API sale (source, receipt, line). Without them, the key is date, item, quantity, amount and receipt.
+  - API cancellations and returns are keyed `saleId#status`, so they don't collide with the original sale.
+  - Manual lines are never treated as duplicates.
+- **Mapping (FR-SAL-04, AT-10):**
+  - An exact food-item code match maps automatically. Anything else is stored with status `pending_mapping` under a key (`CODE:…`, or `NAME:…` when there is no code), and an `unmapped_items` notification goes out.
+  - Creating a mapping posts every waiting line and updates the counts on their runs.
+- **Stock and COGS (FR-SAL-07/08, BR-09/10):**
+  - Posting takes finished stock FIFO (`consumeFinished` with `allowShortage`, ledger type `sale`).
+  - A shortage is imported, flagged (`shortageQty`) and priced at the latest finished-lot cost; stock never goes below zero.
+  - A negative line (return or cancellation) comes back as a new `return` lot at the latest cost.
+  - The cost breakdown now fills sales, COGS, margin and margin %.
+- **Manual entry (FR-SAL-03):** a day's sales per item. They post the same way, in a `manual` run.
+- **API sync (FR-SAL-01, SRS 8.1):**
+  - The `SalesAdapter` interface (`sales.adapter.ts`) has no adapter set until the client's API documentation arrives, so "Sync now" says the connection isn't set up yet.
+  - A sync fetches since the last successful sync minus 15 minutes, retries 3 times with back-off, and on failure marks the run failed and sends an `import_failed` alert.
+  - The worker asks `POST /internal/sales-sync` every 5 minutes; the API syncs only when `sales.syncMinutes` (a new setting, default 60) has passed.
+- **Kitchen on sales lines:** sales get the branch's first kitchen until sales carry an outlet-to-kitchen link (more branches later).
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -203,7 +233,18 @@ pnpm dev
 - **Bug found in the Phase 6 browser check and fixed:** if a production or oil batch saved but failed to submit, pressing Send again created a second draft. The form now opens the saved draft instead, and it checks for a missing oil batch before saving.
 - **Bug found in the browser check and fixed:** in the recipe form, picking an ingredient showed the wrong unit (g instead of kg), because the unit list hadn't re-rendered yet. The unit dropdown is now driven by the form value, and the base unit is listed first.
 
-## Next: Phase 8, Sales integration
+## Next: Phase 9, Dashboard and reports
+
+Scope: FR-DSH-01…05 and FR-RPT-01…08, plus the `reports` package (Excel and A4 PDF with the company name and logo, filters, print date and page numbers). Done when every chart filters by date, branch, kitchen and section and every report exports.
+
+Things to remember:
+
+- **Data to build on:** costing breakdown, variance, leftover summary, stock and finished daily sheets, price history and sales runs already exist as APIs. Reports should reuse them, not recompute.
+- **Per-report access:** report-level permission limits (Manager: stock and production; Store keeper: stock) were deferred to this phase. Kitchen staff must get "Access denied" on reports (AT-12).
+- **Dashboard alerts (FR-DSH-04):** low and out-of-stock materials and items, pending approvals, unmapped sales items (`/sales/unmapped`), and old oil batches.
+- **Performance:** NFR-01 needs the dashboard under 3 seconds with 12 months of data. Sales posting does about 10 queries per line, so a 5,000-row import needs measuring in Phase 10.
+
+## Phase 8 plan notes (done): Sales integration
 
 Scope: FR-SAL-01…09. Done when AT-09 (same CSV imported twice gives no duplicates) and AT-10 (unknown item held for mapping, then imported) pass.
 

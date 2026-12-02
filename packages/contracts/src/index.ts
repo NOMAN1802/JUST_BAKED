@@ -11,6 +11,7 @@ export * from './purchases';
 export * from './permissions';
 export * from './production';
 export * from './roles';
+export * from './sales';
 export * from './settings';
 export * from './status';
 export * from './stock';

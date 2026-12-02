@@ -87,8 +87,8 @@ export interface ReceiveFinishedInput extends FinishedMovement {
   unitCost: DecimalInput;
   kitchenId: string | null;
   productionId: string | null;
-  /** production, or conversion of another item's leftovers (FR-LFT-03). */
-  source: 'production' | 'conversion';
+  /** production, conversion of another item's leftovers (FR-LFT-03), or a sales return (FR-SAL-08). */
+  source: 'production' | 'conversion' | 'return';
 }
 
 /** FR-PRD-08: adds produced food as a new lot at the production's unit cost. */
@@ -120,8 +120,15 @@ export const receiveFinished = async (tx: Db, m: ReceiveFinishedInput) => {
   return lot;
 };
 
-/** Takes finished food out, oldest lot first (BR-03). Throws INSUFFICIENT_STOCK when short (BR-12). */
-export const consumeFinished = async (tx: Db, m: FinishedMovement & { qty: DecimalInput }) => {
+/**
+ * Takes finished food out, oldest lot first (BR-03). Throws INSUFFICIENT_STOCK when short (BR-12),
+ * unless `allowShortage` (imported sales only, FR-SAL-07): then it takes what there is and returns
+ * the shortage. Stock never goes below zero.
+ */
+export const consumeFinished = async (
+  tx: Db,
+  m: FinishedMovement & { qty: DecimalInput; allowShortage?: boolean },
+) => {
   const stock = await lockFinished(tx, m.foodItemId, m.storeId);
   const lots = await tx.$queryRaw<
     { id: string; lotNo: string; qtyRemaining: string; unitCost: string; producedDate: Date }[]
@@ -142,6 +149,7 @@ export const consumeFinished = async (tx: Db, m: FinishedMovement & { qty: Decim
         unitCost: l.unitCost,
       })),
       m.qty,
+      { allowShortage: m.allowShortage },
     );
   } catch (e) {
     if (e instanceof DomainError && e.code === 'INSUFFICIENT_STOCK') {
@@ -182,6 +190,7 @@ export const consumeFinished = async (tx: Db, m: FinishedMovement & { qty: Decim
   return {
     allocations: result.allocations.map((a) => ({ ...a, lotNo: lotNoById.get(a.lotId)! })),
     totalCost: result.totalCost,
+    shortageQty: result.shortageQty,
   };
 };
 

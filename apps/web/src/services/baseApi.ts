@@ -65,6 +65,7 @@ export const baseApi = createApi({
     'Oil',
     'Leftover',
     'Costing',
+    'Sales',
   ],
   endpoints: () => ({}),
 });

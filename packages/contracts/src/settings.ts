@@ -21,6 +21,8 @@ export const SETTING_DEFAULTS = {
   'leftover.approvalValue': 1000,
   /** BR-15 */
   'transaction.maxBackdateDays': 3,
+  /** FR-SAL-01: how often the worker pulls sales from the sales app. */
+  'sales.syncMinutes': 60,
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
@@ -65,6 +67,7 @@ export const settingsUpdateSchema = z
     'purchase.priceVariancePct': between(0, 1000, false),
     'leftover.approvalValue': between(0, undefined, false),
     'transaction.maxBackdateDays': int(0, 60),
+    'sales.syncMinutes': int(5, 1440),
   })
   .partial();
 export type SettingsUpdate = z.input<typeof settingsUpdateSchema>;

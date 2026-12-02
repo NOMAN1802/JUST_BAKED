@@ -26,6 +26,7 @@ type Money = Exclude<
   | 'output'
   | 'unitCost'
   | 'sales'
+  | 'cogs'
   | 'margin'
   | 'marginPct'
 >;
@@ -75,6 +76,9 @@ export const CostBreakdownPage = () => {
         r.unitCost ?? '',
         r.wasteCost,
         r.staffMealCost,
+        r.sales ?? '',
+        r.cogs ?? '',
+        r.margin ?? '',
       ]),
     ]);
 
@@ -82,7 +86,7 @@ export const CostBreakdownPage = () => {
     <>
       <PageHeader
         title="Costing"
-        description="What each item really costs, step by step: price paid, purchase charges, production, output, and waste. Sales and margin arrive with the sales import."
+        description="What each item really costs, step by step: price paid, purchase charges, production, output, and waste. Sales and margin come from imported sales (cost of goods sold is the finished stock sold, oldest first)."
         actions={
           <>
             <CostingTabs />
@@ -157,7 +161,10 @@ export const CostBreakdownPage = () => {
                   Monthly (est.)
                 </th>
               )}
-              <th className="px-3 py-3 text-right" title="From imported sales (sales import)">
+              <th className="px-3 py-3 text-right" title="Net sales from imported sales">
+                Sales
+              </th>
+              <th className="px-3 py-3 text-right" title="Sales minus cost of goods sold (BR-10)">
                 Margin
               </th>
             </tr>
@@ -165,14 +172,14 @@ export const CostBreakdownPage = () => {
           <tbody className="divide-y divide-slate-100">
             {isFetching && !data && (
               <tr>
-                <td colSpan={14} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={15} className="px-4 py-10 text-center text-slate-400">
                   Loading…
                 </td>
               </tr>
             )}
             {data && data.rows.length === 0 && (
               <tr>
-                <td colSpan={14} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={15} className="px-4 py-10 text-center text-slate-400">
                   No approved production in this period
                 </td>
               </tr>
@@ -220,7 +227,27 @@ export const CostBreakdownPage = () => {
                     {D(r.monthlyEstimate).isZero() ? '—' : formatMoney(r.monthlyEstimate)}
                   </td>
                 )}
-                <td className="px-3 py-2.5 text-right text-slate-300">—</td>
+                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  {r.sales ? formatMoney(r.sales) : '—'}
+                </td>
+                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  {r.margin ? (
+                    <span
+                      className={
+                        D(r.margin).lt(0)
+                          ? 'font-semibold text-rose-700'
+                          : 'font-semibold text-emerald-700'
+                      }
+                    >
+                      {formatMoney(r.margin)}
+                      {r.marginPct && (
+                        <span className="block text-xs font-normal">{r.marginPct}%</span>
+                      )}
+                    </span>
+                  ) : (
+                    '—'
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -246,7 +273,14 @@ export const CostBreakdownPage = () => {
                     {formatMoney(data.totals.monthlyEstimate)}
                   </td>
                 )}
-                <td />
+                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  {data.totals.sales ? formatMoney(data.totals.sales) : '—'}
+                </td>
+                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  {data.totals.margin
+                    ? `${formatMoney(data.totals.margin)}${data.totals.marginPct ? ` (${data.totals.marginPct}%)` : ''}`
+                    : '—'}
+                </td>
               </tr>
             </tfoot>
           )}

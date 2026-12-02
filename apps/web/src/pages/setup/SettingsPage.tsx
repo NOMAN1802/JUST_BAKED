@@ -259,6 +259,12 @@ export const SettingsPage = () => {
           'Older dates need Admin approval (BR-15)',
           'days',
         )}
+        {field(
+          'sales.syncMinutes',
+          'Pull sales from the sales app every',
+          'When a sales app connection is set up (FR-SAL-01)',
+          'minutes',
+        )}
       </Section>
       <NotificationRulesCard />
     </form>

@@ -15,4 +15,5 @@ export * from './oil';
 export * from './production';
 export * from './recipes';
 export * from './sales';
+export * from './salesImport';
 export * from './units';

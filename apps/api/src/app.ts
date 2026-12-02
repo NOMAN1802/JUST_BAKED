@@ -14,7 +14,7 @@ export const createApp = (env: Pick<Env, 'CORS_ORIGIN' | 'TRUST_PROXY'>): Expres
   if (env.TRUST_PROXY) app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN.split(','), credentials: true }));
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '10mb' })); // sales files arrive as base64 (FR-SAL-02)
   app.use(cookieParser());
 
   app.use('/api/v1', apiRouter);

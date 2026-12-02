@@ -5,6 +5,8 @@ import { workerToken } from '../../config/env';
 import { auditMeta } from '../../lib/audit';
 import { ok } from '../../lib/http';
 import { AppError } from '../../utils/AppError';
+import { getSalesAdapter } from '../sales/sales.adapter';
+import { syncSales } from '../sales/sales.service';
 import { runMonthEnd } from './costing.service';
 
 /** Only the worker, holding WORKER_TOKEN, may call these (no user session). */
@@ -27,4 +29,14 @@ internalRouter.post('/month-end', workerOnly, async (req, res) => {
   const month =
     typeof req.body?.month === 'string' ? req.body.month : previousMonth(monthOf(new Date()));
   ok(res, await runMonthEnd({ month }, null, { ...auditMeta(req), username: 'worker' }));
+});
+
+/** FR-SAL-01: the worker asks every few minutes; a sync runs once the set interval has passed. */
+internalRouter.post('/sales-sync', workerOnly, async (req, res) => {
+  if (!getSalesAdapter()) {
+    ok(res, { ran: false, reason: 'No sales app connection is set up yet' });
+    return;
+  }
+  const run = await syncSales(null, { ...auditMeta(req), username: 'worker' }, true);
+  ok(res, { ran: !!run, run });
 });
