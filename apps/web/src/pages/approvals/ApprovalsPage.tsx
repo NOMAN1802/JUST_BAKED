@@ -3,7 +3,12 @@ import { Link } from 'react-router-dom';
 import { EmptyState, PageHeader, formatDate, formatDateTime, formatMoney } from '@jb/ui';
 import { useApprovalsQuery } from '@/services/stockApi';
 
-const KIND = { purchase: 'Purchase', damage: 'Damage', count: 'Stock count' } as const;
+const KIND = {
+  purchase: 'Purchase',
+  damage: 'Damage',
+  count: 'Stock count',
+  production: 'Production',
+} as const;
 
 /** Everything waiting for this user's approval (SRS 6), oldest first. */
 export const ApprovalsPage = () => {

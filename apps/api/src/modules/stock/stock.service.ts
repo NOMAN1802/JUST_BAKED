@@ -215,6 +215,50 @@ export const consume = async (tx: Db, m: ConsumeInput) => {
   };
 };
 
+export interface LotReturn {
+  lotId: string;
+  qty: DecimalInput;
+}
+
+/**
+ * FR-PRD-10 / FR-LFT-05: puts quantity back into the lots it was taken from, at their own cost.
+ * A lot can never end up holding more than it received.
+ */
+export const returnToLots = async (tx: Db, returns: readonly LotReturn[], m: Movement) => {
+  if (!returns.length) return;
+  const stock = await lockStock(tx, m.materialId, m.storeId);
+  let balanceQty = stock.qty;
+  let balanceValue = stock.value;
+  for (const r of returns) {
+    const [lot] = await tx.$queryRaw<
+      { materialId: string; lotNo: string; qtyIn: string; qtyRemaining: string; unitCost: string }[]
+    >`
+      SELECT "materialId"::text AS "materialId", "lotNo", "qtyIn"::text AS "qtyIn",
+        "qtyRemaining"::text AS "qtyRemaining", "unitCost"::text AS "unitCost"
+      FROM stock_lots WHERE id = ${r.lotId}::uuid FOR UPDATE`;
+    const qty = dec(r.qty);
+    if (!lot || lot.materialId !== m.materialId)
+      throw new DomainError('INVALID_INPUT', 'The stock lot to return to was not found');
+    const after = dec(lot.qtyRemaining).plus(qty);
+    if (qty.lte(0) || after.gt(lot.qtyIn))
+      throw new DomainError('INVALID_INPUT', `Cannot return ${qty.toString()} to lot ${lot.lotNo}`);
+    await tx.stockLot.update({ where: { id: r.lotId }, data: { qtyRemaining: after.toFixed(3) } });
+    const unitCost = dec(lot.unitCost);
+    balanceQty = balanceQty.plus(qty);
+    balanceValue = balanceValue.plus(qty.times(unitCost));
+    await ledger(tx, m, {
+      lotId: r.lotId,
+      qtyChange: qty,
+      unitCost,
+      valueChange: qty.times(unitCost),
+      balanceQty,
+      balanceValue,
+    });
+  }
+  await saveStock(tx, m.materialId, m.storeId, balanceQty, balanceValue);
+  await checkAlert(tx, m.materialId, m.storeId, balanceQty);
+};
+
 /**
  * Restates a lot that nothing has used yet (opening stock correction, purchase reversal):
  * writes the old quantity out and the new one in, so the ledger shows both.

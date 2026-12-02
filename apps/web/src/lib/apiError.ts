@@ -5,6 +5,7 @@ import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 interface ErrorBody {
   message?: string;
   code?: string;
+  details?: Record<string, unknown>;
   errors?: { path: string; message: string }[];
 }
 
@@ -33,3 +34,11 @@ export const applyFieldErrors = <T extends FieldValues>(
   fields.forEach((f) => setError(f.path as Path<T>, { message: f.message }));
   return fields.length > 0;
 };
+
+/** Server-side field errors as a path → message map (e.g. `lines.0.varianceReason`). */
+export const fieldErrors = (error: unknown): Record<string, string> =>
+  Object.fromEntries((bodyOf(error)?.errors ?? []).map((f) => [f.path, f.message]));
+
+/** Extra data a business-rule error carries, such as the shortage list (FR-PRD-09). */
+export const errorDetails = <T = Record<string, unknown>>(error: unknown): T | undefined =>
+  bodyOf(error)?.details as T | undefined;

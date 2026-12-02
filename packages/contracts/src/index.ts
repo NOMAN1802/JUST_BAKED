@@ -7,6 +7,7 @@ export * from './master';
 export * from './notifications';
 export * from './purchases';
 export * from './permissions';
+export * from './production';
 export * from './roles';
 export * from './settings';
 export * from './status';

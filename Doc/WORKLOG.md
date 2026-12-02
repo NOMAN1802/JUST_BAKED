@@ -5,25 +5,25 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ---
 
-## Where we are (end of 1 Dec 2026)
+## Where we are (2 Dec 2026)
 
-**Phases 0–4 of 10 are done and committed on `main`.** Next up: **Phase 5: Recipes and production.**
+**Phases 0–4 are done and committed on `main`. Phase 5 is built and tested but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 6: Oil batches and leftovers.**
 
-| Phase | What                                                                                              | Commit    | Status |
-| ----- | ------------------------------------------------------------------------------------------------- | --------- | ------ |
-| 0     | Foundation: Turborepo, CI, Docker Postgres, CLAUDE.md                                             | `2b5715a` | ✅     |
-| 1     | Domain engine: FIFO, landed cost, oil allocation, margin… (AT-01/02/05/06/07/08/09 as unit tests) | `2b5715a` | ✅     |
-| 2     | Auth, users, roles, audit log (AT-12)                                                             | `2b5715a` | ✅     |
-| 3     | Setup and master data, Excel import/export, settings                                              | `7616a14` | ✅     |
-| 4     | Purchases, FIFO stock, approvals, alerts, notifications (AT-01/02/03/08 end to end)               | `b793e75` | ✅     |
-| 5     | Recipes and production (FR-RCP, FR-PRD, FR-FGS)                                                   | –         | ⏭ next |
-| 6     | Oil batches and leftovers (FR-OIL, FR-LFT)                                                        | –         |        |
-| 7     | Costing (FR-CST)                                                                                  | –         |        |
-| 8     | Sales integration (FR-SAL)                                                                        | –         |        |
-| 9     | Dashboard and reports (FR-DSH, FR-RPT)                                                            | –         |        |
-| 10    | Hardening and go-live                                                                             | –         |        |
+| Phase | What                                                                                              | Commit    | Status         |
+| ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
+| 0     | Foundation: Turborepo, CI, Docker Postgres, CLAUDE.md                                             | `2b5715a` | ✅             |
+| 1     | Domain engine: FIFO, landed cost, oil allocation, margin… (AT-01/02/05/06/07/08/09 as unit tests) | `2b5715a` | ✅             |
+| 2     | Auth, users, roles, audit log (AT-12)                                                             | `2b5715a` | ✅             |
+| 3     | Setup and master data, Excel import/export, settings                                              | `7616a14` | ✅             |
+| 4     | Purchases, FIFO stock, approvals, alerts, notifications (AT-01/02/03/08 end to end)               | `b793e75` | ✅             |
+| 5     | Recipes, production, finished stock (AT-01/03/04/07 end to end)                                   | –         | ✅ uncommitted |
+| 6     | Oil batches and leftovers (FR-OIL, FR-LFT)                                                        | –         | ⏭ next         |
+| 7     | Costing (FR-CST)                                                                                  | –         |                |
+| 8     | Sales integration (FR-SAL)                                                                        | –         |                |
+| 9     | Dashboard and reports (FR-DSH, FR-RPT)                                                            | –         |                |
+| 10    | Hardening and go-live                                                                             | –         |                |
 
-**Checks at the end of the day:** `pnpm check` is green (23/23 tasks). Tests: 47 domain, 68 API integration, 3 UI.
+**Checks:** `pnpm check` is green (23/23 tasks). Tests: 54 domain, 85 API integration, 3 UI. The Phase 5 screens were checked in the browser at tablet size (768×1024), going recipe → production → shortage block → approval → finished stock.
 
 ---
 
@@ -48,6 +48,11 @@ pnpm dev
 - PUR-000001: 20 kg Flour at ৳70 + ৳50 transport, approved. Price tag P-000001 at ৳72.5/kg.
 - Damage DMG-000001: 2 kg Flour, approved. That leaves 18 kg, so there's an active low-stock alert.
 - An inactive kitchen-staff user "testcook" from the Phase 2 checks.
+- Phase 5 checks:
+  - Item category "Cakes", food item CAKE-SP "Sponge cake" (pc, Bakery, limit 5) and extra cost "Gas" (৳20 per batch).
+  - The Sponge cake recipe v1: 1500 g flour plus Gas, one batch makes 20.
+  - PRD-000001: 2 batches, 38 pc, 3.2 kg flour, approved. Cost ৳272 (৳7.1579/pc), finished lot F-000001. That leaves 14.8 kg of flour.
+  - PRD-000002: rejected, after a test of the shortage block.
 
 ---
 
@@ -102,6 +107,25 @@ pnpm dev
 
 ---
 
+### Phase 5: Recipes, production, finished stock
+
+- **Recipes (FR-RCP):** one recipe per food item, with batch size, expected output, ingredients (raw materials or prepared items) and default extra costs.
+  - Each line is converted to the ingredient's base unit when saved (`baseQty`); prepared items use their weight per piece for pieces ↔ kg.
+  - Versions: editing a recipe that any production uses (drafts included) saves the next version and makes it active; an unused version is changed in place. A partial unique index keeps one active version per recipe. Older versions can be made active again.
+  - Circular recipes are blocked (`findRecipeCycle`), recipes can be copied to another item, and recipes are switched off, never deleted.
+  - Estimated cost (FR-RCP-05) comes from today's FIFO lots. Anything stock can't cover is priced at the latest lot cost, else the usual price. Prepared items use their finished lots, else their own recipe's estimate.
+- **Production (FR-PRD):** draft → submitted → approved or rejected → reversed (Admin only).
+  - Lines come from the recipe version × batches. Staff change actual quantities in base units, and more than 5% off plan needs a reason.
+  - Actual output can be left empty in a draft but is required to submit.
+  - On approval, all ingredient stock rows are locked and checked first. Any shortage is returned as 422 `INSUFFICIENT_STOCK` with `details.shortages`, and nothing moves (AT-04).
+  - Approval then consumes FIFO, records each lot used (`ProductionLotUse`), works out the cost in parts and adds a finished lot (F-000001) at the unit cost (AT-07).
+  - Reversal returns every lot used and removes the output; it is blocked once any of the output is used.
+- **Finished stock (FR-FGS):** finished lots, ledger and stock per item and store, in `stock/finished.service.ts` (same locking rules as materials).
+  - Screens: live stock with a lots and movements drawer, and the daily sheet.
+  - Food items with a low-stock limit raise alerts, which show on the dashboard.
+- **Kitchen mode:** a one-screen production entry with 48 px steppers and item buttons. `/production/options` gives kitchen staff the lookups they need without master-data access. Kitchen staff only see their own kitchen's productions (404 otherwise), and approvers with a kitchen limit only see theirs.
+- Productions show in the approvals inbox.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -112,7 +136,26 @@ pnpm dev
 
 ---
 
-## Next: Phase 5, Recipes and production
+- **Production lines follow the recipe:** staff can change quantities but not add ingredients outside the recipe version.
+- **Extra costs:** "percent of material cost" uses raw-material cost only, not prepared items or oil. Monthly-spread cost types can't be a recipe or production extra cost; Phase 7 spreads them at month end.
+- **Oil-batch lines (until Phase 6):** they are recorded but take nothing from stock, and the production's cost stays "provisional" with an oil share of 0.
+- **Reversal ledger rows** use the type they undo, with the opposite sign and the reference "PRD-… reversal", so the daily sheets net out.
+- **Finished-stock alerts** are raised only for items that have a low-stock limit; selling out is normal for most items.
+- **Bug found in the browser check and fixed:** in the recipe form, picking an ingredient showed the wrong unit (g instead of kg), because the unit list hadn't re-rendered yet. The unit dropdown is now driven by the form value, and the base unit is listed first.
+
+## Next: Phase 6, Oil batches and leftovers
+
+Scope: FR-OIL-01…07, FR-LFT-01…06, provisional → final cost (FR-CST-02). Done when AT-05, AT-06 and AT-11 pass end to end.
+
+Things to remember:
+
+- **Linking oil to production:** production lines with `fromOilBatch` must link to an open oil batch (FR-PRD-05).
+  - On close, allocate with `allocateOilBatch` and set the production's `oilCost`, `totalCost` and `unitCost`, and mark `costStatus = final`.
+  - The finished lot's unit cost then changes. Decide how to treat output that has already been sold or used (re-cost the remaining lots only, and post the difference as a cost adjustment).
+- **Leftovers:** use `consumeFinished` with the finished ledger types `waste`, `staff_meal` and `conversion`. "Keep for tomorrow" moves no stock.
+- **Returns:** FR-LFT-05 (returning unused issued materials) can use `returnToLots`.
+
+## Phase 5 (done): Recipes and production
 
 Scope: FR-RCP-01…07, FR-PRD-01…10, FR-FGS-01…04, plus the kitchen tablet mode (NFR-08: a production recorded in under 1 minute).
 Done when: AT-04 (approval blocked when an ingredient is short) and AT-07 (yield 95%) pass end to end.
@@ -133,6 +176,9 @@ Things to remember:
 5. Hosting choice and domain.
 
 ## Known gaps to revisit
+
+- Purchase form: its unit dropdown has the same loose binding that was fixed in the recipe form. It shows the right unit today only because the base unit is listed first.
+- The production screen has no oil-batch picker yet (Phase 6).
 
 - The optional purchase attachment (FR-PUR-01) isn't built yet.
 - Per-report permission limits (Manager: stock + production; Store keeper: stock) belong in Phase 9.

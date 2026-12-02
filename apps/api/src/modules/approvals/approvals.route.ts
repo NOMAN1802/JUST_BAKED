@@ -67,6 +67,36 @@ approvalsRouter.get('/', async (req, res) => {
     }
   }
 
+  if (can('production:approve')) {
+    const productions = await db().production.findMany({
+      where: {
+        status: 'submitted',
+        ...(a.restrictToOwnKitchen ? { kitchenId: a.kitchenId ?? '' } : {}),
+      },
+      include: { foodItem: { include: { unit: true } }, kitchen: true },
+      orderBy: { submittedAt: 'asc' },
+    });
+    const people = await peopleById(
+      db(),
+      productions.map((x) => x.createdById),
+    );
+    for (const x of productions) {
+      items.push({
+        kind: 'production',
+        id: x.id,
+        number: x.number,
+        date: isoDate(x.date),
+        submittedAt: x.submittedAt!.toISOString(),
+        createdBy: personOf(people, x.createdById)!,
+        summary: `${x.foodItem.name} · ${x.actualOutput?.toFixed() ?? '?'} ${x.foodItem.unit.symbol} · ${x.kitchen.name}`,
+        amount: null,
+        flags: 0,
+        link: `/production/${x.id}`,
+        own: x.createdById === a.userId,
+      });
+    }
+  }
+
   items.sort((p, q) => p.submittedAt.localeCompare(q.submittedAt));
   ok(res, items);
 });

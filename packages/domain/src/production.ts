@@ -78,3 +78,41 @@ export const productionCost = (input: ProductionCostInput): ProductionCostResult
 
   return { totalCost, unitCost: totalCost.dividedBy(actual), yieldPct };
 };
+
+/** FR-PRD-03: (actual − planned) ÷ planned × 100; null when nothing was planned. */
+export const variancePct = (plannedQty: DecimalInput, actualQty: DecimalInput): Dec | null => {
+  const planned = dec(plannedQty);
+  if (planned.isZero()) return null;
+  return dec(actualQty).minus(planned).dividedBy(planned).times(100);
+};
+
+export interface IngredientNeed {
+  /** Identifies the stock the need is taken from, e.g. `material:<id>` or `item:<id>`. */
+  key: string;
+  qty: DecimalInput;
+}
+
+export interface Shortage {
+  key: string;
+  needed: Dec;
+  available: Dec;
+}
+
+/**
+ * FR-PRD-09 / AT-04: totals what a production needs per stock key and lists every key where stock
+ * is short. Nothing is consumed unless this list is empty.
+ */
+export const findShortages = (
+  needs: readonly IngredientNeed[],
+  available: Readonly<Record<string, DecimalInput>>,
+): Shortage[] => {
+  const totals = new Map<string, Dec>();
+  for (const n of needs) {
+    const q = dec(n.qty);
+    if (q.isNegative()) throw new DomainError('INVALID_INPUT', 'Quantity cannot be negative');
+    totals.set(n.key, (totals.get(n.key) ?? new D(0)).plus(q));
+  }
+  return [...totals.entries()]
+    .map(([key, needed]) => ({ key, needed, available: dec(available[key] ?? 0) }))
+    .filter((s) => s.needed.gt(s.available));
+};

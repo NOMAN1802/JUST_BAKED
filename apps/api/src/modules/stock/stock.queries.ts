@@ -207,7 +207,31 @@ export const activeAlerts = async (auth: AuthContext): Promise<StockAlertDto[]> 
   const stocks = await db().materialStock.findMany({
     where: { storeId: store.id, materialId: { in: materials.map((m) => m.id) } },
   });
-  return alerts.flatMap((a) => {
+  const items = await db().foodItem.findMany({
+    where: {
+      id: { in: alerts.filter((a) => a.objectType === 'food_item').map((a) => a.objectId) },
+    },
+    include: { unit: true },
+  });
+  const itemStocks = await db().finishedStock.findMany({
+    where: { storeId: store.id, foodItemId: { in: items.map((i) => i.id) } },
+  });
+  return alerts.flatMap((a): StockAlertDto[] => {
+    if (a.objectType === 'food_item') {
+      const i = items.find((x) => x.id === a.objectId);
+      if (!i) return [];
+      return [
+        {
+          id: a.id,
+          objectType: 'food_item' as const,
+          object: { id: i.id, code: i.code, name: i.name, unit: i.unit.symbol },
+          type: a.type as 'low' | 'out',
+          qty: itemStocks.find((x) => x.foodItemId === i.id)?.qty.toFixed() ?? '0',
+          limit: a.limit.toFixed(),
+          raisedAt: a.raisedAt.toISOString(),
+        },
+      ];
+    }
     const m = materials.find((x) => x.id === a.objectId);
     if (!m) return [];
     return [

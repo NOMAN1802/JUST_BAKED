@@ -14,6 +14,9 @@ import { approvalsRouter } from './modules/approvals/approvals.route';
 import { notificationsRouter } from './modules/notifications/notifications.route';
 import { purchasesRouter } from './modules/purchases/purchases.route';
 import { stockRouter } from './modules/stock/stock.route';
+import { finishedRouter } from './modules/finished/finished.route';
+import { productionRouter } from './modules/production/production.route';
+import { recipesRouter } from './modules/recipes/recipes.route';
 
 /** Every module router is mounted here under /api/v1. Everything after `authenticate` needs a login. */
 export const apiRouter = Router();
@@ -32,5 +35,8 @@ apiRouter.use('/settings', settingsRouter);
 apiRouter.use('/purchases', purchasesRouter);
 apiRouter.use('/adjustments', adjustmentsRouter);
 apiRouter.use('/stock', stockRouter);
+apiRouter.use('/recipes', recipesRouter);
+apiRouter.use('/production', productionRouter);
+apiRouter.use('/finished-stock', finishedRouter);
 apiRouter.use('/approvals', approvalsRouter);
 apiRouter.use('/notifications', notificationsRouter);

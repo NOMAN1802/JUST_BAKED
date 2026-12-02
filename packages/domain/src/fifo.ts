@@ -97,3 +97,32 @@ export const consumeFifo = (
   const totalCost = allocations.reduce((s, a) => s.plus(a.cost), new D(0));
   return { allocations, consumedQty, totalCost, shortageQty: toTake, lotsAfter };
 };
+
+export interface FifoEstimate {
+  cost: Dec;
+  /** fifo: all from lots; partial: the rest priced at the fallback; standard: no lots, fallback only; none: no price. */
+  basis: 'fifo' | 'partial' | 'standard' | 'none';
+}
+
+/**
+ * FR-RCP-05: what `qty` would cost if taken FIFO from the current lots, without changing them.
+ * Quantity the lots cannot cover is priced at `fallbackUnitCost` (latest or usual price).
+ */
+export const estimateFifoCost = (
+  lots: readonly Lot[],
+  qty: DecimalInput,
+  fallbackUnitCost: DecimalInput | null,
+): FifoEstimate => {
+  const q = dec(qty);
+  if (q.lte(0)) return { cost: new D(0), basis: 'fifo' };
+  const taken = consumeFifo(lots, q, { allowShortage: true });
+  if (taken.shortageQty.isZero()) return { cost: taken.totalCost, basis: 'fifo' };
+  const fallback = fallbackUnitCost === null ? null : dec(fallbackUnitCost);
+  if (!fallback || fallback.lte(0)) {
+    return { cost: taken.totalCost, basis: taken.consumedQty.isZero() ? 'none' : 'partial' };
+  }
+  return {
+    cost: taken.totalCost.plus(taken.shortageQty.times(fallback)),
+    basis: taken.consumedQty.isZero() ? 'standard' : 'partial',
+  };
+};

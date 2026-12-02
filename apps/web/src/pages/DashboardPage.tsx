@@ -122,7 +122,11 @@ export const DashboardPage = () => {
             {alerts.map((a) => (
               <Link
                 key={a.id}
-                to={`/stock/live?material=${a.object.id}`}
+                to={
+                  a.objectType === 'food_item'
+                    ? `/finished-stock?item=${a.object.id}`
+                    : `/stock/live?material=${a.object.id}`
+                }
                 className={`flex items-center justify-between rounded-xl border p-3 text-sm transition hover:shadow-card ${a.type === 'out' ? 'border-rose-200 bg-rose-50' : 'border-amber-200 bg-amber-50'}`}
               >
                 <span className="font-semibold text-slate-900">{a.object.name}</span>

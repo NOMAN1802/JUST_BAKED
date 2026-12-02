@@ -59,6 +59,9 @@ export const baseApi = createApi({
     'Stock',
     'Approvals',
     'Notifications',
+    'Recipe',
+    'Production',
+    'Finished',
   ],
   endpoints: () => ({}),
 });

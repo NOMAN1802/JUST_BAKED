@@ -27,7 +27,7 @@ with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_B
 ## Never
 
 - Never use JS `number` math for money or quantities. Use `@jb/domain`'s `dec`, `roundMoney` and `roundQty`.
-- Never write stock lots or ledgers outside the API's `StockService` (one DB transaction, `FOR UPDATE`).
+- Never write stock lots or ledgers outside the stock module's services (`stock.service.ts`, `finished.service.ts`; one DB transaction, `FOR UPDATE`).
 - Never edit an approved record. Correct it with a reversal or an adjustment (BR-13).
 - Never let stock be typed by hand or go negative (BR-12). Sales imports are the only exception, and they are flagged.
 - Never hard-delete master data. Set `active = false` (FR-SET-13).
@@ -46,7 +46,7 @@ with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_B
 
 ## Stock and approvals (Phase 4 pattern)
 
-- Stock moves ONLY through `apps/api/src/modules/stock/stock.service.ts` (`receive`, `consume`, `restateLot`), inside the caller's transaction. It locks the material's stock row, writes lots and ledger rows, and raises or resolves low-stock alerts.
+- Stock moves ONLY through `apps/api/src/modules/stock/stock.service.ts` (`receive`, `consume`, `restateLot`, `returnToLots`) for materials and `stock/finished.service.ts` (`receiveFinished`, `consumeFinished`, `returnFinishedToLots`, `removeUnusedFinishedLot`) for finished food, inside the caller's transaction. They lock the stock row, write lots and ledger rows, and raise or resolve low-stock alerts. Record which lot gave what (`ProductionLotUse`) so a reversal returns stock to the same lots.
 - Records needing approval use `lib/workflow.ts` (`assertEditable`, `assertNotOwnRecord`, `assertDateAllowed`) and a status `claim` (updateMany on the expected status) so two approvers can never act twice.
 - Notify with `notifyRoles` / `notifyUser` (routing comes from `notification_rules`, FR-NTF-02).
 - Document and lot numbers come from `nextNumber(tx, series, prefix)`, which is gapless and transaction-safe.

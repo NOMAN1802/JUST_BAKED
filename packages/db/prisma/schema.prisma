@@ -29,29 +29,33 @@ model Branch {
 }
 
 model Store {
-  id        String     @id @default(uuid()) @db.Uuid
-  code      String     @unique
-  name      String
-  branchId  String     @db.Uuid
-  branch    Branch     @relation(fields: [branchId], references: [id])
-  active    Boolean    @default(true)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  purchases Purchase[]
+  id             String          @id @default(uuid()) @db.Uuid
+  code           String          @unique
+  name           String
+  branchId       String          @db.Uuid
+  branch         Branch          @relation(fields: [branchId], references: [id])
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  purchases      Purchase[]
+  productions    Production[]
+  finishedLots   FinishedLot[]
+  finishedStocks FinishedStock[]
 
   @@index([branchId])
   @@map("stores")
 }
 
 model Kitchen {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique
-  name      String
-  branchId  String   @db.Uuid
-  branch    Branch   @relation(fields: [branchId], references: [id])
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String       @id @default(uuid()) @db.Uuid
+  code        String       @unique
+  name        String
+  branchId    String       @db.Uuid
+  branch      Branch       @relation(fields: [branchId], references: [id])
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  productions Production[]
 
   @@index([branchId])
   @@map("kitchens")
@@ -175,13 +179,14 @@ model AuditLog {
 
 /// FR-SET-02: business lines (Restaurant, Bakery, Catering, Frozen Food, …).
 model Section {
-  id        String                 @id @default(uuid()) @db.Uuid
-  name      String                 @unique
-  active    Boolean                @default(true)
-  createdAt DateTime               @default(now())
-  updatedAt DateTime               @updatedAt
-  foodItems FoodItem[]
-  extraCost ExtraCostTypeSection[]
+  id          String                 @id @default(uuid()) @db.Uuid
+  name        String                 @unique
+  active      Boolean                @default(true)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  foodItems   FoodItem[]
+  extraCost   ExtraCostTypeSection[]
+  productions Production[]
 
   @@map("sections")
 }
@@ -201,6 +206,8 @@ model Unit {
   purchaseFor   MaterialPurchaseUnit[]
   foodItems     FoodItem[]
   purchaseLines PurchaseLine[]
+  recipeBatches RecipeVersion[]        @relation("RecipeBatchUnit")
+  recipeLines   RecipeLine[]           @relation("RecipeLineUnit")
 
   @@map("units")
 }
@@ -256,6 +263,8 @@ model Material {
   materialStocks      MaterialStock[]
   adjustmentLines     AdjustmentLine[]
   openingStocks       OpeningStock[]
+  recipeLines         RecipeLine[]
+  productionLines     ProductionLine[]
 
   @@index([categoryId])
   @@map("materials")
@@ -300,23 +309,30 @@ model SupplierMaterial {
 
 /// FR-SET-07
 model FoodItem {
-  id              String       @id @default(uuid()) @db.Uuid
-  code            String       @unique
-  name            String
-  categoryId      String       @db.Uuid
-  category        ItemCategory @relation(fields: [categoryId], references: [id])
-  sectionId       String       @db.Uuid
-  section         Section      @relation(fields: [sectionId], references: [id])
-  unitId          String       @db.Uuid
-  unit            Unit         @relation(fields: [unitId], references: [id])
+  id               String           @id @default(uuid()) @db.Uuid
+  code             String           @unique
+  name             String
+  categoryId       String           @db.Uuid
+  category         ItemCategory     @relation(fields: [categoryId], references: [id])
+  sectionId        String           @db.Uuid
+  section          Section          @relation(fields: [sectionId], references: [id])
+  unitId           String           @db.Uuid
+  unit             Unit             @relation(fields: [unitId], references: [id])
   /// Used to compare items when splitting oil cost by output weight (SRS 5.4).
-  weightPerUnitKg Decimal?     @db.Decimal(14, 4)
+  weightPerUnitKg  Decimal?         @db.Decimal(14, 4)
   /// Made by a recipe and used as an ingredient in other recipes (dough, sauce).
-  isPrepared      Boolean      @default(false)
-  lowStockLimit   Decimal?     @db.Decimal(14, 3)
-  active          Boolean      @default(true)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  isPrepared       Boolean          @default(false)
+  lowStockLimit    Decimal?         @db.Decimal(14, 3)
+  active           Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  recipe           Recipe?
+  usedInRecipes    RecipeLine[]     @relation("RecipeLineItem")
+  productions      Production[]
+  usedInProduction ProductionLine[] @relation("ProductionLineItem")
+  finishedLots     FinishedLot[]
+  finishedLedger   FinishedLedger[]
+  finishedStocks   FinishedStock[]
 
   @@index([categoryId])
   @@index([sectionId])
@@ -325,15 +341,17 @@ model FoodItem {
 
 /// FR-SET-08 / BR-07 / BR-08
 model ExtraCostType {
-  id           String                 @id @default(uuid()) @db.Uuid
-  name         String                 @unique
+  id              String                 @id @default(uuid()) @db.Uuid
+  name            String                 @unique
   /// fixed_per_batch | percent_of_material | monthly_spread
-  chargeMethod String
-  defaultValue Decimal                @default(0) @db.Decimal(14, 4)
-  active       Boolean                @default(true)
-  createdAt    DateTime               @default(now())
-  updatedAt    DateTime               @updatedAt
-  sections     ExtraCostTypeSection[]
+  chargeMethod    String
+  defaultValue    Decimal                @default(0) @db.Decimal(14, 4)
+  active          Boolean                @default(true)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  sections        ExtraCostTypeSection[]
+  recipeCosts     RecipeExtraCost[]
+  productionCosts ProductionExtraCost[]
 
   @@map("extra_cost_types")
 }
@@ -469,24 +487,25 @@ model PurchaseCharge {
 
 /// FR-PUR-04 / BR-03: one price-tagged lot per purchase line (or opening / adjustment gain).
 model StockLot {
-  id             String        @id @default(uuid()) @db.Uuid
-  lotNo          String        @unique
-  materialId     String        @db.Uuid
-  material       Material      @relation(fields: [materialId], references: [id])
-  branchId       String        @db.Uuid
-  storeId        String        @db.Uuid
+  id             String             @id @default(uuid()) @db.Uuid
+  lotNo          String             @unique
+  materialId     String             @db.Uuid
+  material       Material           @relation(fields: [materialId], references: [id])
+  branchId       String             @db.Uuid
+  storeId        String             @db.Uuid
   /// purchase | opening | adjustment | return
   source         String
-  sourceId       String?       @db.Uuid
-  purchaseLineId String?       @unique @db.Uuid
-  purchaseLine   PurchaseLine? @relation(fields: [purchaseLineId], references: [id])
-  supplierId     String?       @db.Uuid
-  qtyIn          Decimal       @db.Decimal(14, 3)
-  qtyRemaining   Decimal       @db.Decimal(14, 3)
-  unitCost       Decimal       @db.Decimal(18, 6)
-  receivedDate   DateTime      @db.Date
-  createdAt      DateTime      @default(now())
+  sourceId       String?            @db.Uuid
+  purchaseLineId String?            @unique @db.Uuid
+  purchaseLine   PurchaseLine?      @relation(fields: [purchaseLineId], references: [id])
+  supplierId     String?            @db.Uuid
+  qtyIn          Decimal            @db.Decimal(14, 3)
+  qtyRemaining   Decimal            @db.Decimal(14, 3)
+  unitCost       Decimal            @db.Decimal(18, 6)
+  receivedDate   DateTime           @db.Date
+  createdAt      DateTime           @default(now())
   ledger         StockLedger[]
+  productionUses ProductionLotUse[]
 
   @@index([materialId, storeId, receivedDate])
   @@map("stock_lots")
@@ -658,4 +677,265 @@ model NotificationRule {
 
   @@id([type, roleId])
   @@map("notification_rules")
+}
+
+// ───────────────────────── Recipes (FR-RCP) ─────────────────────────
+
+/// FR-RCP-01: one recipe per food item. Switched off, never deleted (FR-SET-13).
+model Recipe {
+  id          String          @id @default(uuid()) @db.Uuid
+  foodItemId  String          @unique @db.Uuid
+  foodItem    FoodItem        @relation(fields: [foodItemId], references: [id])
+  active      Boolean         @default(true)
+  createdById String          @db.Uuid
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  versions    RecipeVersion[]
+
+  @@map("recipes")
+}
+
+/// FR-RCP-04: a version that any production uses is never changed; editing it creates the next
+/// version. Exactly one version per recipe is active (partial unique index in the migration).
+model RecipeVersion {
+  id             String            @id @default(uuid()) @db.Uuid
+  recipeId       String            @db.Uuid
+  recipe         Recipe            @relation(fields: [recipeId], references: [id])
+  versionNo      Int
+  isActive       Boolean           @default(false)
+  batchQty       Decimal           @db.Decimal(14, 3)
+  batchUnitId    String            @db.Uuid
+  batchUnit      Unit              @relation("RecipeBatchUnit", fields: [batchUnitId], references: [id])
+  /// In the food item's unit.
+  expectedOutput Decimal           @db.Decimal(14, 3)
+  note           String?
+  createdById    String            @db.Uuid
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  lines          RecipeLine[]
+  extraCosts     RecipeExtraCost[]
+  productions    Production[]
+
+  @@unique([recipeId, versionNo])
+  @@map("recipe_versions")
+}
+
+/// An ingredient: a material or a prepared food item (exactly one, checked in the migration).
+model RecipeLine {
+  id              String           @id @default(uuid()) @db.Uuid
+  versionId       String           @db.Uuid
+  version         RecipeVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  lineNo          Int
+  /// material | item
+  ingredientType  String
+  materialId      String?          @db.Uuid
+  material        Material?        @relation(fields: [materialId], references: [id])
+  foodItemId      String?          @db.Uuid
+  foodItem        FoodItem?        @relation("RecipeLineItem", fields: [foodItemId], references: [id])
+  /// As entered, in `unit`.
+  qty             Decimal          @db.Decimal(14, 3)
+  unitId          String           @db.Uuid
+  unit            Unit             @relation("RecipeLineUnit", fields: [unitId], references: [id])
+  /// Per batch in the ingredient's base unit (BR-01).
+  baseQty         Decimal          @db.Decimal(14, 3)
+  /// FR-RCP-02
+  fromOilBatch    Boolean          @default(false)
+  productionLines ProductionLine[]
+
+  @@unique([versionId, lineNo])
+  @@map("recipe_lines")
+}
+
+/// FR-RCP-03: default extra costs of a recipe version.
+model RecipeExtraCost {
+  versionId       String        @db.Uuid
+  version         RecipeVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  extraCostTypeId String        @db.Uuid
+  extraCostType   ExtraCostType @relation(fields: [extraCostTypeId], references: [id])
+  value           Decimal       @db.Decimal(14, 4)
+
+  @@id([versionId, extraCostTypeId])
+  @@map("recipe_extra_costs")
+}
+
+// ───────────────────────── Production (FR-PRD, FR-CST-01) ─────────────────────────
+
+/// Workflow: draft → submitted → approved | rejected (→ draft on edit); approved → reversed (FR-PRD-10).
+model Production {
+  id               String                @id @default(uuid()) @db.Uuid
+  number           String                @unique
+  date             DateTime              @db.Date
+  branchId         String                @db.Uuid
+  storeId          String                @db.Uuid
+  store            Store                 @relation(fields: [storeId], references: [id])
+  kitchenId        String                @db.Uuid
+  kitchen          Kitchen               @relation(fields: [kitchenId], references: [id])
+  sectionId        String                @db.Uuid
+  section          Section               @relation(fields: [sectionId], references: [id])
+  foodItemId       String                @db.Uuid
+  foodItem         FoodItem              @relation(fields: [foodItemId], references: [id])
+  recipeVersionId  String                @db.Uuid
+  recipeVersion    RecipeVersion         @relation(fields: [recipeVersionId], references: [id])
+  batches          Decimal               @db.Decimal(14, 3)
+  plannedOutput    Decimal               @db.Decimal(14, 3)
+  actualOutput     Decimal?              @db.Decimal(14, 3)
+  note             String?
+  status           String                @default("draft")
+  /// provisional while an oil-batch share is pending (FR-CST-02), else final. Null until approved.
+  costStatus       String?
+  materialCost     Decimal               @default(0) @db.Decimal(14, 2)
+  preparedItemCost Decimal               @default(0) @db.Decimal(14, 2)
+  oilCost          Decimal               @default(0) @db.Decimal(14, 2)
+  extraCost        Decimal               @default(0) @db.Decimal(14, 2)
+  totalCost        Decimal               @default(0) @db.Decimal(14, 2)
+  /// Unrounded total ÷ actual output, to 6 decimals; the finished lot takes this cost.
+  unitCost         Decimal?              @db.Decimal(18, 6)
+  createdById      String                @db.Uuid
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  submittedAt      DateTime?
+  approvedById     String?               @db.Uuid
+  approvedAt       DateTime?
+  rejectedById     String?               @db.Uuid
+  rejectedAt       DateTime?
+  rejectionReason  String?
+  reversedById     String?               @db.Uuid
+  reversedAt       DateTime?
+  reversalReason   String?
+  lines            ProductionLine[]
+  extraCosts       ProductionExtraCost[]
+  outputLots       FinishedLot[]
+
+  @@index([status])
+  @@index([date])
+  @@index([kitchenId, date])
+  @@index([foodItemId])
+  @@map("productions")
+}
+
+/// One ingredient of a production, planned and actual, in the ingredient's base unit.
+model ProductionLine {
+  id             String             @id @default(uuid()) @db.Uuid
+  productionId   String             @db.Uuid
+  production     Production         @relation(fields: [productionId], references: [id], onDelete: Cascade)
+  lineNo         Int
+  recipeLineId   String?            @db.Uuid
+  recipeLine     RecipeLine?        @relation(fields: [recipeLineId], references: [id])
+  /// material | item
+  ingredientType String
+  materialId     String?            @db.Uuid
+  material       Material?          @relation(fields: [materialId], references: [id])
+  foodItemId     String?            @db.Uuid
+  foodItem       FoodItem?          @relation("ProductionLineItem", fields: [foodItemId], references: [id])
+  /// FR-PRD-05: the oil batch is linked in Phase 6; until then nothing is taken from stock.
+  fromOilBatch   Boolean            @default(false)
+  plannedQty     Decimal            @db.Decimal(14, 3)
+  actualQty      Decimal            @db.Decimal(14, 3)
+  varianceReason String?
+  /// FIFO cost of what was used, set on approval.
+  cost           Decimal?           @db.Decimal(14, 2)
+  lotUses        ProductionLotUse[]
+
+  @@unique([productionId, lineNo])
+  @@map("production_lines")
+}
+
+/// Which lot gave how much at what cost, so a reversal returns stock to the same lots (FR-PRD-10).
+model ProductionLotUse {
+  id               String         @id @default(uuid()) @db.Uuid
+  productionLineId String         @db.Uuid
+  productionLine   ProductionLine @relation(fields: [productionLineId], references: [id], onDelete: Cascade)
+  stockLotId       String?        @db.Uuid
+  stockLot         StockLot?      @relation(fields: [stockLotId], references: [id])
+  finishedLotId    String?        @db.Uuid
+  finishedLot      FinishedLot?   @relation("FinishedLotUse", fields: [finishedLotId], references: [id])
+  qty              Decimal        @db.Decimal(14, 3)
+  unitCost         Decimal        @db.Decimal(18, 6)
+
+  @@index([productionLineId])
+  @@map("production_lot_uses")
+}
+
+/// FR-PRD-06 / BR-07: extra costs on a production; the amount is worked out on approval.
+model ProductionExtraCost {
+  id              String        @id @default(uuid()) @db.Uuid
+  productionId    String        @db.Uuid
+  production      Production    @relation(fields: [productionId], references: [id], onDelete: Cascade)
+  extraCostTypeId String        @db.Uuid
+  extraCostType   ExtraCostType @relation(fields: [extraCostTypeId], references: [id])
+  /// fixed_per_batch | percent_of_material (copied from the type when saved)
+  method          String
+  value           Decimal       @db.Decimal(14, 4)
+  amount          Decimal?      @db.Decimal(14, 2)
+
+  @@unique([productionId, extraCostTypeId])
+  @@map("production_extra_costs")
+}
+
+// ───────────────────────── Finished food stock (FR-FGS) ─────────────────────────
+// Same rules as raw materials: lots with FIFO, a ledger with running balance, a locked stock row.
+
+model FinishedLot {
+  id           String             @id @default(uuid()) @db.Uuid
+  lotNo        String             @unique
+  foodItemId   String             @db.Uuid
+  foodItem     FoodItem           @relation(fields: [foodItemId], references: [id])
+  branchId     String             @db.Uuid
+  storeId      String             @db.Uuid
+  store        Store              @relation(fields: [storeId], references: [id])
+  kitchenId    String?            @db.Uuid
+  /// production (later: return, conversion)
+  source       String
+  productionId String?            @db.Uuid
+  production   Production?        @relation(fields: [productionId], references: [id])
+  qtyIn        Decimal            @db.Decimal(14, 3)
+  qtyRemaining Decimal            @db.Decimal(14, 3)
+  unitCost     Decimal            @db.Decimal(18, 6)
+  producedDate DateTime           @db.Date
+  createdAt    DateTime           @default(now())
+  ledger       FinishedLedger[]
+  uses         ProductionLotUse[] @relation("FinishedLotUse")
+
+  @@index([foodItemId, storeId, producedDate])
+  @@map("finished_lots")
+}
+
+model FinishedLedger {
+  id           BigInt       @id @default(autoincrement())
+  foodItemId   String       @db.Uuid
+  foodItem     FoodItem     @relation(fields: [foodItemId], references: [id])
+  branchId     String       @db.Uuid
+  storeId      String       @db.Uuid
+  lotId        String?      @db.Uuid
+  lot          FinishedLot? @relation(fields: [lotId], references: [id])
+  /// production | production_use | sale | conversion | staff_meal | waste
+  txnType      String
+  txnId        String       @db.Uuid
+  txnRef       String
+  txnDate      DateTime     @db.Date
+  qtyChange    Decimal      @db.Decimal(14, 3)
+  unitCost     Decimal      @db.Decimal(18, 6)
+  valueChange  Decimal      @db.Decimal(18, 4)
+  balanceQty   Decimal      @db.Decimal(14, 3)
+  balanceValue Decimal      @db.Decimal(18, 4)
+  createdById  String?      @db.Uuid
+  createdAt    DateTime     @default(now())
+
+  @@index([foodItemId, storeId, txnDate])
+  @@index([txnId])
+  @@map("finished_ledger")
+}
+
+/// Current finished stock per item and store; locked (FOR UPDATE) for every movement.
+model FinishedStock {
+  foodItemId String   @db.Uuid
+  foodItem   FoodItem @relation(fields: [foodItemId], references: [id])
+  storeId    String   @db.Uuid
+  store      Store    @relation(fields: [storeId], references: [id])
+  qty        Decimal  @default(0) @db.Decimal(14, 3)
+  value      Decimal  @default(0) @db.Decimal(18, 4)
+  updatedAt  DateTime @updatedAt
+
+  @@id([foodItemId, storeId])
+  @@map("finished_stocks")
 }

@@ -18,6 +18,14 @@ import { DailySheetPage } from '@/pages/stock/DailySheetPage';
 import { LiveStockPage } from '@/pages/stock/LiveStockPage';
 import { OpeningStockPage } from '@/pages/stock/OpeningStockPage';
 import { UsersPage } from '@/pages/users/UsersPage';
+import { FinishedDailySheetPage } from '@/pages/finished/FinishedDailySheetPage';
+import { FinishedStockPage } from '@/pages/finished/FinishedStockPage';
+import { ProductionDetailPage } from '@/pages/production/ProductionDetailPage';
+import { ProductionFormPage } from '@/pages/production/ProductionFormPage';
+import { ProductionPage } from '@/pages/production/ProductionPage';
+import { RecipeDetailPage } from '@/pages/recipes/RecipeDetailPage';
+import { RecipeFormPage } from '@/pages/recipes/RecipeFormPage';
+import { RecipesPage } from '@/pages/recipes/RecipesPage';
 import { AppShell } from '@/routes/AppShell';
 import { RequireAuth } from '@/routes/RequireAuth';
 
@@ -60,6 +68,16 @@ export const App = () => (
         path="stock/count/:id/edit"
         element={<AdjustmentFormPage key="count-edit" type="count" />}
       />
+      <Route path="recipes" element={<RecipesPage />} />
+      <Route path="recipes/new" element={<RecipeFormPage key="new" />} />
+      <Route path="recipes/:id" element={<RecipeDetailPage />} />
+      <Route path="recipes/:id/edit" element={<RecipeFormPage key="edit" />} />
+      <Route path="production" element={<ProductionPage />} />
+      <Route path="production/new" element={<ProductionFormPage key="new" />} />
+      <Route path="production/:id" element={<ProductionDetailPage />} />
+      <Route path="production/:id/edit" element={<ProductionFormPage key="edit" />} />
+      <Route path="finished-stock" element={<FinishedStockPage />} />
+      <Route path="finished-stock/daily" element={<FinishedDailySheetPage />} />
       <Route path="setup" element={<SetupHubPage />} />
       <Route path="setup/settings" element={<SettingsPage />} />
       <Route path="setup/:resource" element={<MasterListPage />} />

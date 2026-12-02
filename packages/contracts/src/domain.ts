@@ -53,3 +53,18 @@ export type AlertType = z.infer<typeof alertTypeSchema>;
 export const SALE_SOURCES = ['api', 'csv', 'manual'] as const;
 export const saleSourceSchema = z.enum(SALE_SOURCES);
 export type SaleSource = z.infer<typeof saleSourceSchema>;
+
+/**
+ * FR-FGS-02: every kind of movement written to the finished-food ledger. A reversal is written
+ * under the type it undoes, with the opposite sign, so daily sheets net out.
+ */
+export const FINISHED_TXN_TYPES = [
+  'production',
+  'production_use',
+  'sale',
+  'conversion',
+  'staff_meal',
+  'waste',
+] as const;
+export const finishedTxnTypeSchema = z.enum(FINISHED_TXN_TYPES);
+export type FinishedTxnType = z.infer<typeof finishedTxnTypeSchema>;
