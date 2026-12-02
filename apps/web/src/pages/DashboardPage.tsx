@@ -11,6 +11,7 @@ import {
 import { Link } from 'react-router-dom';
 import { PageHeader, StatCard, formatDate, formatMoney } from '@jb/ui';
 import { usePermissions } from '@/hooks/usePermissions';
+import { AdminDashboardPage } from './AdminDashboardPage';
 import { fmtQty } from '@/lib/num';
 import { useApprovalsQuery, useLiveStockQuery, useStockAlertsQuery } from '@/services/stockApi';
 
@@ -32,7 +33,8 @@ const SEE_STOCK = [
  * Dashboard. Stock value, warnings and approvals are live (FR-DSH-04); the money cards fill in
  * as production (Phase 5–7) and sales (Phase 8) arrive, and the full dashboard comes in Phase 9.
  */
-export const DashboardPage = () => {
+/** FR-DSH-05: the role dashboard (alerts, approvals, today's stock) for users without the Admin dashboard. */
+const RoleDashboard = () => {
   const { can } = usePermissions();
   const seesStock = can(SEE_STOCK);
   const approves = can(APPROVE);
@@ -172,4 +174,10 @@ export const DashboardPage = () => {
       )}
     </>
   );
+};
+
+/** FR-DSH-01/05: the full Admin dashboard for users with dashboard access, else the role dashboard. */
+export const DashboardPage = () => {
+  const { can } = usePermissions();
+  return can('dashboard:view') ? <AdminDashboardPage /> : <RoleDashboard />;
 };

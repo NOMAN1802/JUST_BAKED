@@ -12,19 +12,20 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.10",
     "@jb/contracts": "workspace:*",
     "@jb/ui": "workspace:*",
     "@reduxjs/toolkit": "^2.16.0",
+    "decimal.js": "^10.6.0",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.92.0",
     "react-redux": "^9.3.1",
     "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
     "sonner": "^2.0.8",
-    "react-hook-form": "^7.92.0",
-    "@hookform/resolvers": "^7.0.10",
-    "zod": "^4.6.7",
-    "decimal.js": "^10.6.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@jb/config": "workspace:*",

@@ -13,16 +13,17 @@ with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_B
 
 ## Monorepo map
 
-| Path                 | What                                                            | May import            |
-| -------------------- | --------------------------------------------------------------- | --------------------- |
-| `packages/contracts` | Zod schemas, types, permission/status enums                     | –                     |
-| `packages/domain`    | Pure business rules (FIFO, landed cost, oil allocation, margin) | contracts             |
-| `packages/db`        | Prisma schema, migrations, client factory                       | –                     |
-| `packages/ui`        | Design system (tokens, ShellLayout, StatCard, StatusBadge …)    | –                     |
-| `packages/config`    | Shared tsconfig and ESLint presets                              | –                     |
-| `apps/api`           | Express 5 REST API, `/api/v1`, modules in `src/modules/<name>/` | contracts, domain, db |
-| `apps/web`           | React 19 + Vite + Tailwind v4 + RTK Query                       | contracts, ui         |
-| `apps/worker`        | Scheduled jobs (sales sync, month-end spreading)                | contracts, domain, db |
+| Path                 | What                                                            | May import                     |
+| -------------------- | --------------------------------------------------------------- | ------------------------------ |
+| `packages/contracts` | Zod schemas, types, permission/status enums                     | –                              |
+| `packages/domain`    | Pure business rules (FIFO, landed cost, oil allocation, margin) | contracts                      |
+| `packages/db`        | Prisma schema, migrations, client factory                       | –                              |
+| `packages/ui`        | Design system (tokens, ShellLayout, StatCard, StatusBadge …)    | –                              |
+| `packages/reports`   | Report tables → Excel and A4 PDF (exceljs, pdfkit)              | –                              |
+| `packages/config`    | Shared tsconfig and ESLint presets                              | –                              |
+| `apps/api`           | Express 5 REST API, `/api/v1`, modules in `src/modules/<name>/` | contracts, domain, db, reports |
+| `apps/web`           | React 19 + Vite + Tailwind v4 + RTK Query                       | contracts, ui                  |
+| `apps/worker`        | Scheduled jobs (sales sync, month-end spreading)                | contracts, domain, db          |
 
 ## Never
 

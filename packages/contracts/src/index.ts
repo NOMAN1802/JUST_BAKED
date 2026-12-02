@@ -8,6 +8,7 @@ export * from './master';
 export * from './notifications';
 export * from './oil';
 export * from './purchases';
+export * from './reports';
 export * from './permissions';
 export * from './production';
 export * from './roles';

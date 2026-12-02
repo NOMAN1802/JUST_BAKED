@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (2 Dec 2026)
 
-**Phases 0–7 are on `main` (Phase 7 = `f10717c`). Phase 8 (sales integration) is built, tested and browser-checked, but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 9: Dashboard and reports.**
+**Phases 0–8 are on `main` (Phase 8 = `30ac8e7`). Phase 9 (dashboard and reports) is built, tested and browser-checked, but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 10: Hardening and go-live.**
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -19,11 +19,11 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 5     | Recipes, production, finished stock (AT-01/03/04/07 end to end)                                   | `6336c6e` | ✅             |
 | 6     | Oil batches, leftovers, material returns (AT-05/06/11 end to end)                                 | `844f44a` | ✅             |
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
-| 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | –         | ✅ uncommitted |
-| 9     | Dashboard and reports (FR-DSH, FR-RPT)                                                            | –         | ⏭ next         |
-| 10    | Hardening and go-live                                                                             | –         |                |
+| 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
+| 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | –         | ✅ uncommitted |
+| 10    | Hardening and go-live                                                                             | –         | ⏭ next         |
 
-**Checks:** `pnpm check` is green (23/23 tasks). Tests: 64 domain, 109 API integration, 3 UI. Phases 5–8 were checked in the browser.
+**Checks:** `pnpm check` is green (23/23 tasks). Tests: 64 domain, 115 API integration, 3 reports, 3 UI (26/26 tasks). Phases 5–9 were checked in the browser.
 
 ---
 
@@ -209,6 +209,37 @@ pnpm dev
   - The worker asks `POST /internal/sales-sync` every 5 minutes; the API syncs only when `sales.syncMinutes` (a new setting, default 60) has passed.
 - **Kitchen on sales lines:** sales get the branch's first kitchen until sales carry an outlet-to-kitchen link (more branches later).
 
+### Phase 9: Dashboard and reports
+
+- **`packages/reports`:** a new package (exceljs and pdfkit; the API may import it) that turns a finished table into an Excel file or an A4 PDF (SRS 8.4).
+  - Each file has the company name and logo (PNG or JPEG), title, the filters used, a header row repeated on every page, totals, and "Printed … · Page x of y".
+  - PDFs switch to landscape above six columns.
+  - Built-in PDF fonts have no ৳ glyph, so PDF money headers say BDT; Excel uses ৳.
+  - Column kinds are text, qty, money (2 decimals), rate (per-unit prices and costs, 4 decimals), pct, date and int.
+- **Reports (FR-RPT-01…08):** 15 reports in `modules/reports/reports.catalog.ts`.
+  - Purchase: purchases, price variance.
+  - Stock: value, daily sheet, ledger, adjustments, low-stock history.
+  - Production: production, planned vs actual ingredients, recipe cost variance, oil batches, finished-food daily sheet, leftovers and waste.
+  - Costing: cost breakdown.
+  - Sales: sales and margin.
+
+  Every report takes date, branch, kitchen and section filters, plus group-by where it applies. `GET /reports/:key` returns JSON and `/reports/:key/export?format=xlsx|pdf` returns the file. Reports reuse the costing, daily-sheet and variance services rather than recomputing.
+
+- **Report access (SRS 4.12):** checked by category in `canSeeCategory`.
+  - Admin: all. Manager: stock and production. Store keeper: stock. Kitchen staff: none (AT-12).
+  - Custom roles see a category when they hold its module's view permission.
+- **Dashboard (FR-DSH-01…04):** `GET /reports/dashboard`, filtered by date, branch, kitchen and section.
+  - Cards for the period and today: purchases, production cost, sales, gross margin and %, stock value (materials plus finished food), waste.
+  - A daily series of sales, production cost and margin, and of waste and staff meals.
+  - Purchases by category and by supplier, production cost by section, items by margin.
+  - The price trend of a chosen material, from the existing price history.
+  - Alerts: stock, pending approvals, unmapped sales and old oil batches.
+- **Charts:** Recharts, using the dataviz skill's validated categorical slots 1–3 (blue, orange, aqua; all checks pass).
+  - Orange and aqua are under 3:1 contrast on white, so every multi-series chart has a legend, a tooltip, and a table view for the trend chart.
+  - Single-series bars are labelled directly and need no legend.
+- **Role dashboard (FR-DSH-05):** users with `dashboard:view` get the Admin dashboard; everyone else gets the earlier role dashboard (alerts, approvals, today's stock).
+  - Note for the client: the seed gives the Manager `dashboard:view`, while SRS 4.12 lists the Admin dashboard as Admin-only. The Admin can remove it from the Manager role under Roles if wanted.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -233,7 +264,24 @@ pnpm dev
 - **Bug found in the Phase 6 browser check and fixed:** if a production or oil batch saved but failed to submit, pressing Send again created a second draft. The form now opens the saved draft instead, and it checks for a missing oil batch before saving.
 - **Bug found in the browser check and fixed:** in the recipe form, picking an ingredient showed the wrong unit (g instead of kg), because the unit list hadn't re-rendered yet. The unit dropdown is now driven by the form value, and the base unit is listed first.
 
-## Next: Phase 9, Dashboard and reports
+## Next: Phase 10, Hardening and go-live
+
+Scope (plan section 7):
+
+- NFR-01/02 load test: 12 months of seed data, a 5,000-row CSV in under 60 seconds, the dashboard in under 3 seconds.
+- Backups and a restore drill (NFR-07).
+- Security review (NFR-05).
+- Playwright tests for AT-01…12.
+- Production Docker Compose (api, worker, web, nginx, HTTPS).
+- User manual and UAT.
+
+Things to remember:
+
+- **Sales import speed:** sales posting does about 10 queries per line; batch it if the 5,000-row target fails.
+- **Dashboard speed:** the dashboard and cost breakdown load whole periods into memory. Measure them with 12 months of data, and move to SQL aggregates if they are slow.
+- **Sales app:** the real `SalesAdapter` still waits for the client's API docs.
+
+## Phase 9 plan notes (done): Dashboard and reports
 
 Scope: FR-DSH-01…05 and FR-RPT-01…08, plus the `reports` package (Excel and A4 PDF with the company name and logo, filters, print date and page numbers). Done when every chart filters by date, branch, kitchen and section and every report exports.
 

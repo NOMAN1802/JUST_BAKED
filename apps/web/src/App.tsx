@@ -36,6 +36,7 @@ import { CostBreakdownPage } from '@/pages/costing/CostBreakdownPage';
 import { MonthEndPage } from '@/pages/costing/MonthEndPage';
 import { VariancePage } from '@/pages/costing/VariancePage';
 import { SalesImportPage } from '@/pages/sales/SalesImportPage';
+import { ReportsPage } from '@/pages/ReportsPage';
 import { ManualSalesPage, SalesMappingPage } from '@/pages/sales/SalesMappingPages';
 import { SalesRunDetailPage, SalesRunsPage } from '@/pages/sales/SalesRunsPage';
 import { AppShell } from '@/routes/AppShell';
@@ -100,6 +101,7 @@ export const App = () => (
       <Route path="sales/import" element={<SalesImportPage />} />
       <Route path="sales/mapping" element={<SalesMappingPage />} />
       <Route path="sales/manual" element={<ManualSalesPage />} />
+      <Route path="reports" element={<ReportsPage />} />
       <Route path="costing" element={<CostBreakdownPage />} />
       <Route path="costing/variance" element={<VariancePage />} />
       <Route path="costing/month-end" element={<MonthEndPage />} />
