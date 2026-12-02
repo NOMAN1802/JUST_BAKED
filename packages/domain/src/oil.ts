@@ -132,3 +132,19 @@ export const allocateOilBatch = (
     allocatedCost: shares[i] ?? new D(0),
   }));
 };
+
+/**
+ * SRS 5.4 "by amount of food made": the output in kg, so different items can be compared. Items
+ * measured by weight convert with their unit; items counted in pieces need a weight per unit.
+ * Returns null when the weight cannot be known.
+ */
+export const outputWeightKg = (
+  actualOutput: DecimalInput,
+  unit: { dimension: string; factor: DecimalInput },
+  weightPerUnitKg: DecimalInput | null | undefined,
+): Dec | null => {
+  if (weightPerUnitKg !== null && weightPerUnitKg !== undefined && dec(weightPerUnitKg).gt(0))
+    return dec(actualOutput).times(weightPerUnitKg);
+  if (unit.dimension === 'weight') return dec(actualOutput).times(unit.factor);
+  return null;
+};

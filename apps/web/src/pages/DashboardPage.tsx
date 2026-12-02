@@ -1,3 +1,4 @@
+import { useListOilBatchesQuery } from '@/services/oilApi';
 import {
   AlertTriangle,
   Banknote,
@@ -8,7 +9,7 @@ import {
   Warehouse,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { PageHeader, StatCard, formatMoney } from '@jb/ui';
+import { PageHeader, StatCard, formatDate, formatMoney } from '@jb/ui';
 import { usePermissions } from '@/hooks/usePermissions';
 import { fmtQty } from '@/lib/num';
 import { useApprovalsQuery, useLiveStockQuery, useStockAlertsQuery } from '@/services/stockApi';
@@ -40,6 +41,11 @@ export const DashboardPage = () => {
     pollingInterval: 120_000,
   });
   const { data: stock } = useLiveStockQuery({ page: 1, limit: 1 }, { skip: !seesStock });
+  const { data: openOil } = useListOilBatchesQuery(
+    { status: 'open', limit: 50 },
+    { skip: !can('oilBatches:view') },
+  );
+  const staleOil = (openOil?.data ?? []).filter((b) => b.stale);
   const { data: approvals } = useApprovalsQuery(undefined, {
     skip: !approves,
     pollingInterval: 120_000,
@@ -112,6 +118,28 @@ export const DashboardPage = () => {
           subtitle="Phase 8"
         />
       </div>
+
+      {staleOil.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-bold tracking-wider text-slate-500 uppercase">
+            Old oil batches
+          </h2>
+          <div className="grid gap-2 md:grid-cols-2">
+            {staleOil.map((b) => (
+              <Link
+                key={b.id}
+                to={`/oil-batches/${b.id}`}
+                className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm transition hover:shadow-card"
+              >
+                <span className="font-semibold text-slate-900">
+                  {b.number} · {b.material.name}
+                </span>
+                <span className="text-amber-700">open since {formatDate(b.date)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {seesStock && alerts && alerts.length > 0 && (
         <section className="space-y-3">

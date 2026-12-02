@@ -8,6 +8,10 @@ const KIND = {
   damage: 'Damage',
   count: 'Stock count',
   production: 'Production',
+  oil_batch: 'Oil batch',
+  oil_top_up: 'Oil top-up',
+  oil_close: 'Oil discard',
+  leftover: 'Leftover',
 } as const;
 
 /** Everything waiting for this user's approval (SRS 6), oldest first. */

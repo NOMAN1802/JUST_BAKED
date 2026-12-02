@@ -1,8 +1,10 @@
 import { ZodError } from 'zod';
 import {
+  materialReturnSchema,
   productionInputSchema,
   productionListQuerySchema,
   type CostStatus,
+  type MaterialReturnInput,
   type ProductionDto,
   type ProductionInput,
   type ProductionListQuery,
@@ -23,10 +25,10 @@ import {
   type Dec,
 } from '@jb/domain';
 import { writeAudit, type AuditMeta } from '../../lib/audit';
-import { isoDate, toDate } from '../../lib/dates';
+import { isoDate, todayDhaka, toDate } from '../../lib/dates';
 import { pageMeta } from '../../lib/http';
 import { nextNumber } from '../../lib/numbering';
-import { resolveStore } from '../../lib/org';
+import { resolveKitchen, resolveStore } from '../../lib/org';
 import { peopleById, personOf } from '../../lib/people';
 import { db, type Db } from '../../lib/prisma';
 import { getSetting } from '../../lib/settings';
@@ -40,6 +42,7 @@ import type { AuthContext } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { notifyRoles, notifyUser } from '../notifications/notify';
 import { foodItemRef, ingredientOf } from '../recipes/recipes.service';
+import { recostProduction } from './production.costing';
 import {
   consumeFinished,
   lockFinished,
@@ -57,6 +60,8 @@ const include = {
   section: true,
   foodItem: { include: itemInclude },
   recipeVersion: true,
+  oilBatch: { select: { id: true, number: true, status: true, materialId: true, kitchenId: true } },
+  oilLink: true,
   lines: {
     include: {
       material: { include: { baseUnit: true } },
@@ -107,6 +112,9 @@ const toDto = async (c: Db, p: ProductionRow): Promise<ProductionDto> => {
     costStatus: p.costStatus as CostStatus | null,
     totalCost: approved ? p.totalCost.toFixed(2) : null,
     unitCost: approved && p.unitCost ? s(p.unitCost) : null,
+    oilBatch: p.oilBatch
+      ? { id: p.oilBatch.id, number: p.oilBatch.number, status: p.oilBatch.status }
+      : null,
     note: p.note,
     lines: p.lines.map((l) => {
       const v = variancePct(l.plannedQty.toFixed(), l.actualQty.toFixed());
@@ -122,6 +130,7 @@ const toDto = async (c: Db, p: ProductionRow): Promise<ProductionDto> => {
         variancePct: v ? v.toDecimalPlaces(1).toFixed() : null,
         varianceReason: l.varianceReason,
         cost: l.cost ? l.cost.toFixed(2) : null,
+        returnedQty: s(l.returnedQty),
         lots: l.lotUses.map((u) => ({
           lotNo: (u.stockLot ?? u.finishedLot)!.lotNo,
           qty: s(u.qty),
@@ -171,27 +180,13 @@ const load = async (c: Db, id: string, kitchenId: string | null) => {
   return p;
 };
 
-/** The kitchen a new production belongs to: the user's own, else the branch's first kitchen. */
-const resolveKitchen = async (c: Db, auth: AuthContext, scope: string | null, branchId: string) => {
-  const id = scope ?? auth.kitchenId;
-  const kitchen = id
-    ? await c.kitchen.findUnique({ where: { id } })
-    : await c.kitchen.findFirst({
-        where: { branchId, active: true },
-        orderBy: { createdAt: 'asc' },
-      });
-  if (!kitchen || !kitchen.active)
-    throw AppError.badRequest('No active kitchen is set up', 'NO_KITCHEN');
-  return kitchen;
-};
-
 type Parsed = ReturnType<typeof productionInputSchema.parse>;
 
 /**
  * FR-PRD-01..06: picks the recipe version, works out planned quantities (recipe × batches, in base
  * units) and checks each actual quantity's variance reason (FR-PRD-03) and the extra costs.
  */
-const build = async (c: Db, input: Parsed, keepVersionId?: string) => {
+const build = async (c: Db, input: Parsed, kitchenId: string | null, keepVersionId?: string) => {
   const item = await c.foodItem.findUnique({
     where: { id: input.foodItemId },
     include: { recipe: true },
@@ -274,9 +269,26 @@ const build = async (c: Db, input: Parsed, keepVersionId?: string) => {
   if (new Set(extraCosts.map((x) => x.extraCostTypeId)).size !== extraCosts.length)
     throw AppError.badRequest('An extra cost is listed twice', 'DUPLICATE');
 
+  const oilLines = lines.filter((l) => l.fromOilBatch);
+  let oilBatchId: string | null = null;
+  if (oilLines.length && input.oilBatchId) {
+    const batch = await c.oilBatch.findUnique({ where: { id: input.oilBatchId } });
+    if (!batch || (kitchenId && batch.kitchenId !== kitchenId))
+      throw AppError.badRequest('Oil batch not found', 'INVALID_REFERENCE');
+    if (batch.status !== 'open')
+      throw AppError.badRequest(`Oil batch ${batch.number} is not open`, 'BATCH_NOT_OPEN');
+    if (oilLines.some((l) => l.materialId !== batch.materialId))
+      throw AppError.badRequest(
+        `Oil batch ${batch.number} holds a different oil than the recipe uses`,
+        'WRONG_OIL',
+      );
+    oilBatchId = batch.id;
+  }
+
   return {
     item,
     version,
+    oilBatchId,
     plannedOutput: dec(version.expectedOutput.toFixed())
       .times(batches)
       .toDecimalPlaces(3)
@@ -364,7 +376,7 @@ export const createProduction = async (
   return db().$transaction(async (tx) => {
     const store = await resolveStore(tx, auth);
     const kitchen = await resolveKitchen(tx, auth, kitchenScope, store.branchId);
-    const b = await build(tx, input);
+    const b = await build(tx, input, kitchen.id);
     const p = await tx.production.create({
       data: {
         number: await nextNumber(tx, 'production', 'PRD-'),
@@ -375,6 +387,7 @@ export const createProduction = async (
         sectionId: b.item.sectionId,
         foodItemId: b.item.id,
         recipeVersionId: b.version.id,
+        oilBatchId: b.oilBatchId,
         batches: input.batches,
         plannedOutput: b.plannedOutput,
         actualOutput: input.actualOutput,
@@ -411,6 +424,7 @@ export const updateProduction = async (
     const b = await build(
       tx,
       input,
+      before.kitchenId,
       input.foodItemId === before.foodItemId ? before.recipeVersionId : undefined,
     );
     await tx.productionLine.deleteMany({ where: { productionId: id } });
@@ -423,6 +437,7 @@ export const updateProduction = async (
         sectionId: b.item.sectionId,
         foodItemId: b.item.id,
         recipeVersionId: b.version.id,
+        oilBatchId: b.oilBatchId,
         batches: input.batches,
         plannedOutput: b.plannedOutput,
         actualOutput: input.actualOutput,
@@ -491,6 +506,8 @@ export const submitProduction = async (
     await assertDateAllowed(isoDate(p.date), auth);
     if (!p.actualOutput || !p.actualOutput.gt(0))
       throw AppError.badRequest('Enter the actual output before sending for approval', 'NO_OUTPUT');
+    if (p.lines.some((l) => l.fromOilBatch) && !p.oilBatchId)
+      throw AppError.badRequest('Pick the open oil batch this production used', 'NO_OIL_BATCH');
     await claim(tx, id, ['draft', 'rejected'], { status: 'submitted', submittedAt: new Date() });
     await writeAudit(tx, meta, {
       action: 'update',
@@ -575,6 +592,14 @@ export const approveProduction = async (
       assertStatus(p, 'submitted');
       assertNotOwnRecord(p, auth);
       await assertNoShortages(tx, p);
+      if (p.lines.some((l) => l.fromOilBatch)) {
+        if (!p.oilBatch || p.oilBatch.status !== 'open')
+          throw AppError.conflict(
+            `Oil batch ${p.oilBatch?.number ?? ''} is not open any more. Send it back to pick an open batch.`,
+            'BATCH_NOT_OPEN',
+          );
+        await tx.oilBatchLink.create({ data: { batchId: p.oilBatch.id, productionId: p.id } });
+      }
       await claim(tx, id, ['submitted'], {
         status: 'approved',
         approvedById: auth.userId,
@@ -749,6 +774,19 @@ export const reverseProduction = async (
           'OUTPUT_USED',
         );
       }
+      if (p.oilLink) {
+        if (p.oilBatch && p.oilBatch.status !== 'open')
+          throw AppError.conflict(
+            `Its oil batch ${p.oilBatch.number} is ${p.oilBatch.status}, so the oil cost has been shared out. It cannot be reversed.`,
+            'BATCH_CLOSED',
+          );
+        await tx.oilBatchLink.delete({ where: { productionId: p.id } });
+      }
+      if (p.lines.some((l) => l.returnedQty.gt(0)))
+        throw AppError.conflict(
+          'Material has been returned from this production, so it cannot be reversed',
+          'HAS_RETURNS',
+        );
       await claim(tx, id, ['approved'], {
         status: 'reversed',
         reversedById: auth.userId,
@@ -798,3 +836,108 @@ export const reverseProduction = async (
     },
     { timeout: 30_000 },
   );
+
+/**
+ * FR-LFT-05: unused material from an approved production goes back to the lots it was taken from
+ * (last lot first, at that lot's cost). The production's material cost falls by the same value
+ * and its output is re-costed.
+ */
+export const returnMaterial = async (
+  id: string,
+  raw: MaterialReturnInput,
+  auth: AuthContext,
+  kitchenScope: string | null,
+  meta: AuditMeta,
+) => {
+  const input = materialReturnSchema.parse(raw);
+  return db().$transaction(
+    async (tx) => {
+      const p = await load(tx, id, kitchenScope);
+      assertStatus(p, 'approved');
+      const line = p.lines.find((l) => l.id === input.productionLineId);
+      if (!line) throw AppError.notFound('Ingredient');
+      if (line.ingredientType !== 'material' || line.fromOilBatch)
+        throw AppError.badRequest(
+          'Only raw materials taken from the store can be returned',
+          'NOT_RETURNABLE',
+        );
+      const uses = [...line.lotUses].sort(
+        (a, b) =>
+          a.stockLot!.receivedDate.getTime() - b.stockLot!.receivedDate.getTime() ||
+          a.stockLot!.createdAt.getTime() - b.stockLot!.createdAt.getTime(),
+      );
+      const held = uses.reduce((a, u) => a.plus(u.qty.toFixed()), new D(0));
+      const qty = dec(input.qty);
+      if (qty.gt(held))
+        throw AppError.badRequest(
+          `At most ${held.toString()} ${line.material!.baseUnit.symbol} can be returned`,
+          'TOO_MUCH',
+        );
+
+      let left = qty;
+      let value = new D(0);
+      const returns: { lotId: string; qty: string }[] = [];
+      for (const u of uses.reverse()) {
+        if (left.lte(0)) break;
+        const take = D.min(left, dec(u.qty.toFixed()));
+        returns.push({ lotId: u.stockLotId!, qty: take.toFixed(3) });
+        value = value.plus(take.times(u.unitCost.toFixed()));
+        const rest = dec(u.qty.toFixed()).minus(take);
+        if (rest.isZero()) await tx.productionLotUse.delete({ where: { id: u.id } });
+        else
+          await tx.productionLotUse.update({ where: { id: u.id }, data: { qty: rest.toFixed(3) } });
+        left = left.minus(take);
+      }
+      const ret = await tx.materialReturn.create({
+        data: {
+          number: await nextNumber(tx, 'material_return', 'RET-'),
+          date: toDate(todayDhaka()),
+          productionId: p.id,
+          productionLineId: line.id,
+          qty: qty.toFixed(3),
+          value: value.toFixed(2),
+          note: input.note ?? null,
+          createdById: auth.userId,
+        },
+      });
+      await returnToLots(tx, returns, {
+        materialId: line.materialId!,
+        storeId: p.storeId,
+        branchId: p.branchId,
+        txnType: 'return',
+        txnId: ret.id,
+        txnRef: `${ret.number} from ${p.number}`,
+        txnDate: toDate(todayDhaka()),
+        userId: auth.userId,
+      });
+      await tx.productionLine.update({
+        where: { id: line.id },
+        data: {
+          returnedQty: { increment: qty.toFixed(3) },
+          cost: dec(line.cost?.toFixed() ?? '0')
+            .minus(value)
+            .toFixed(2),
+        },
+      });
+      await recostProduction(
+        tx,
+        p.id,
+        { materialCost: dec(p.materialCost.toFixed()).minus(value) },
+        { ref: `${ret.number} material returned`, userId: auth.userId },
+      );
+      await writeAudit(tx, meta, {
+        action: 'create',
+        entity: 'material_return',
+        entityId: ret.id,
+        newValue: {
+          production: p.number,
+          material: line.material!.code,
+          qty: qty.toFixed(),
+          value: value.toFixed(2),
+        },
+      });
+      return toDto(tx, await load(tx, id, null));
+    },
+    { timeout: 30_000 },
+  );
+};

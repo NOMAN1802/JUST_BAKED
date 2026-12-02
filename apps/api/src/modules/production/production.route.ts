@@ -14,8 +14,8 @@ productionRouter.get('/', authorize('production', 'view'), async (req, res) => {
   ok(res, data, { meta });
 });
 
-productionRouter.get('/options', authorize('production', 'view'), async (_req, res) => {
-  ok(res, await productionOptions());
+productionRouter.get('/options', authorize('production', 'view'), async (req, res) => {
+  ok(res, await productionOptions(kitchenScope(req)));
 });
 
 productionRouter.get('/:id', authorize('production', 'view'), async (req, res) => {
@@ -103,6 +103,24 @@ productionRouter.post('/:id/reverse', authorize('production', 'delete'), async (
     ),
     {
       message: 'Production reversed',
+    },
+  );
+});
+
+/** FR-LFT-05: unused material goes back to the lots it came from. */
+productionRouter.post('/:id/returns', authorize('leftovers', 'create'), async (req, res) => {
+  ok(
+    res,
+    await production.returnMaterial(
+      idParam(req),
+      req.body,
+      req.auth!,
+      kitchenScope(req),
+      auditMeta(req),
+    ),
+    {
+      status: 201,
+      message: 'Material returned to the store',
     },
   );
 });

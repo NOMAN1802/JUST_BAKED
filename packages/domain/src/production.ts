@@ -116,3 +116,7 @@ export const findShortages = (
     .map(([key, needed]) => ({ key, needed, available: dec(available[key] ?? 0) }))
     .filter((s) => s.needed.gt(s.available));
 };
+
+/** FR-LFT-06: a leftover entry worth more than the set amount waits for the Manager. */
+export const leftoverNeedsApproval = (value: DecimalInput, limit: DecimalInput): boolean =>
+  dec(limit).gte(0) && dec(value).gt(limit);

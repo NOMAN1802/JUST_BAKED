@@ -10,8 +10,10 @@ const s = (v: { toFixed(): string }) => v.toFixed();
  * Read-only lookups for the production screen: items with an active recipe, their active version
  * and the extra cost types (kitchen staff cannot read master data, FR-USR-04 / SRS 4.12).
  */
-export const productionOptions = async (): Promise<ProductionOptionsDto> => {
-  const [versions, costTypes, pct] = await Promise.all([
+export const productionOptions = async (
+  kitchenId: string | null,
+): Promise<ProductionOptionsDto> => {
+  const [versions, costTypes, pct, batches] = await Promise.all([
     db().recipeVersion.findMany({
       where: { isActive: true, recipe: { active: true, foodItem: { active: true } } },
       include: {
@@ -33,6 +35,10 @@ export const productionOptions = async (): Promise<ProductionOptionsDto> => {
       orderBy: { name: 'asc' },
     }),
     getSetting('production.varianceReasonPct'),
+    db().oilBatch.findMany({
+      where: { status: 'open', ...(kitchenId ? { kitchenId } : {}) },
+      orderBy: { date: 'asc' },
+    }),
   ]);
   return {
     items: versions
@@ -65,6 +71,12 @@ export const productionOptions = async (): Promise<ProductionOptionsDto> => {
       chargeMethod: t.chargeMethod as 'fixed_per_batch',
       defaultValue: s(t.defaultValue),
       sectionIds: t.sections.map((x) => x.sectionId),
+    })),
+    oilBatches: batches.map((b) => ({
+      id: b.id,
+      number: b.number,
+      materialId: b.materialId,
+      date: b.date.toISOString().slice(0, 10),
     })),
     varianceReasonPct: Number(pct),
   };

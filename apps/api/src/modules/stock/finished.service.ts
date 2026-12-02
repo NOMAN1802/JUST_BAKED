@@ -53,7 +53,15 @@ const save = (tx: Db, m: FinishedMovement, qty: Dec, value: Dec) =>
 const ledger = (
   tx: Db,
   m: FinishedMovement,
-  row: { lotId: string; qty: Dec; unitCost: Dec; balanceQty: Dec; balanceValue: Dec },
+  row: {
+    lotId: string;
+    qty: Dec;
+    unitCost: Dec;
+    balanceQty: Dec;
+    balanceValue: Dec;
+    /** Defaults to qty × unit cost; a cost adjustment moves value without quantity. */
+    value?: Dec;
+  },
 ) =>
   tx.finishedLedger.create({
     data: {
@@ -67,7 +75,7 @@ const ledger = (
       txnDate: m.txnDate,
       qtyChange: qty3(row.qty).toFixed(3),
       unitCost: row.unitCost.toFixed(6),
-      valueChange: money4(row.qty.times(row.unitCost)).toFixed(4),
+      valueChange: money4(row.value ?? row.qty.times(row.unitCost)).toFixed(4),
       balanceQty: qty3(row.balanceQty).toFixed(3),
       balanceValue: money4(row.balanceValue).toFixed(4),
       createdById: m.userId,
@@ -79,7 +87,8 @@ export interface ReceiveFinishedInput extends FinishedMovement {
   unitCost: DecimalInput;
   kitchenId: string | null;
   productionId: string | null;
-  source: 'production';
+  /** production, or conversion of another item's leftovers (FR-LFT-03). */
+  source: 'production' | 'conversion';
 }
 
 /** FR-PRD-08: adds produced food as a new lot at the production's unit cost. */
@@ -292,4 +301,38 @@ export const checkFinishedAlert = async (tx: Db, foodItemId: string, storeId: st
       entityId: item.id,
     });
   }
+};
+
+/**
+ * FR-CST-02: restates the unit cost of what is still in a lot (an oil share added when the batch
+ * closes, or material returned). Quantity is unchanged; the value difference is written to the
+ * ledger as a cost adjustment. Stock already used keeps the cost it left at.
+ */
+export const revalueFinishedLot = async (
+  tx: Db,
+  lotId: string,
+  newUnitCost: DecimalInput,
+  m: FinishedMovement,
+) => {
+  const stock = await lockFinished(tx, m.foodItemId, m.storeId);
+  const [lot] = await tx.$queryRaw<{ qtyRemaining: string; unitCost: string }[]>`
+    SELECT "qtyRemaining"::text AS "qtyRemaining", "unitCost"::text AS "unitCost"
+    FROM finished_lots WHERE id = ${lotId}::uuid FOR UPDATE`;
+  if (!lot) throw new DomainError('INVALID_INPUT', 'Finished lot not found');
+  const unitCost = dec(newUnitCost).toDecimalPlaces(6);
+  await tx.finishedLot.update({ where: { id: lotId }, data: { unitCost: unitCost.toFixed(6) } });
+  const qty = dec(lot.qtyRemaining);
+  const delta = qty.times(unitCost.minus(lot.unitCost));
+  if (qty.isZero() || delta.isZero()) return delta;
+  const balanceValue = stock.value.plus(delta);
+  await ledger(tx, m, {
+    lotId,
+    qty: dec(0),
+    unitCost,
+    balanceQty: stock.qty,
+    balanceValue,
+    value: delta,
+  });
+  await save(tx, m, stock.qty, balanceValue);
+  return delta;
 };

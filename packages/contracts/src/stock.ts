@@ -192,7 +192,15 @@ export interface StockAlertDto {
 
 /** FR-DSH-04: an item waiting for the current user's approval. */
 export interface ApprovalItem {
-  kind: 'purchase' | 'damage' | 'count' | 'production';
+  kind:
+    | 'purchase'
+    | 'damage'
+    | 'count'
+    | 'production'
+    | 'oil_batch'
+    | 'oil_top_up'
+    | 'oil_close'
+    | 'leftover';
   id: string;
   number: string;
   date: string;

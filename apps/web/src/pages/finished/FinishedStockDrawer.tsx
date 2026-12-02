@@ -13,7 +13,16 @@ const TXN: Record<string, string> = {
   conversion: 'Turned into another item',
   staff_meal: 'Staff meal',
   waste: 'Waste',
+  cost_adjustment: 'Cost updated',
 };
+
+/** Where a movement came from: a production or a leftover entry. */
+const linkFor = (type: string, id: string) =>
+  ['waste', 'staff_meal', 'conversion'].includes(type)
+    ? `/leftovers/${id}`
+    : type === 'sale'
+      ? null
+      : `/production/${id}`;
 
 /** FR-FGS-01/02: a food item's finished lots (FIFO) and every movement. */
 export const FinishedStockDrawer = ({
@@ -144,12 +153,16 @@ export const FinishedStockDrawer = ({
                       <td className="py-2">{formatDate(r.txnDate)}</td>
                       <td className="py-2">
                         <span className="block">{TXN[r.txnType] ?? r.txnType}</span>
-                        <Link
-                          to={`/production/${r.txnId}`}
-                          className="text-xs text-brand hover:underline"
-                        >
-                          {r.txnRef}
-                        </Link>
+                        {linkFor(r.txnType, r.txnId) ? (
+                          <Link
+                            to={linkFor(r.txnType, r.txnId)!}
+                            className="text-xs text-brand hover:underline"
+                          >
+                            {r.txnRef}
+                          </Link>
+                        ) : (
+                          <span className="text-xs text-slate-400">{r.txnRef}</span>
+                        )}
                       </td>
                       <td className="py-2 font-mono text-xs">{r.lotNo ?? '—'}</td>
                       <td

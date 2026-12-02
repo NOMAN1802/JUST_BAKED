@@ -1,9 +1,31 @@
-import { AlertTriangle, ArrowLeft, Check, Pencil, RotateCcw, Send, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  Pencil,
+  RotateCcw,
+  Send,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import type { ShortageDto } from '@jb/contracts';
-import { Button, PageHeader, StatCard, StatusBadge, formatDate, formatMoney } from '@jb/ui';
+import type { ProductionDto, ShortageDto } from '@jb/contracts';
+import {
+  Button,
+  Modal,
+  PageHeader,
+  SelectField,
+  StatCard,
+  StatusBadge,
+  TextField,
+  formatDate,
+  formatMoney,
+} from '@jb/ui';
+import { NumberStepper } from '@/components/NumberStepper';
+import { useReturnMaterialMutation } from '@/services/oilApi';
 import { ReasonModal } from '@/components/ReasonModal';
 import { WorkflowPanel } from '@/components/WorkflowPanel';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -25,6 +47,7 @@ export const ProductionDetailPage = () => {
   const [remove] = useDeleteProductionMutation();
   const [asking, setAsking] = useState<'reject' | 'reverse' | null>(null);
   const [shortages, setShortages] = useState<ShortageDto[] | null>(null);
+  const [returning, setReturning] = useState(false);
 
   if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
   if (!p)
@@ -79,6 +102,18 @@ export const ProductionDetailPage = () => {
         title={`${p.foodItem.name} · ${p.number}`}
         description={`${formatDate(p.date)} · ${p.kitchen.name} · ${p.section.name} · recipe v${p.recipe.versionNo} · ${fmtQty(p.batches)} batch${D(p.batches).eq(1) ? '' : 'es'}`}
       />
+      {p.oilBatch && (
+        <p className="text-sm text-slate-600">
+          Fried in oil batch{' '}
+          <Link
+            to={`/oil-batches/${p.oilBatch.id}`}
+            className="font-semibold text-brand hover:underline"
+          >
+            {p.oilBatch.number}
+          </Link>{' '}
+          ({p.oilBatch.status})
+        </p>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
@@ -165,6 +200,11 @@ export const ProductionDetailPage = () => {
                       <span className="font-semibold text-slate-900">
                         {fmtQty(l.actualQty, l.ingredient.unit)}
                       </span>
+                      {D(l.returnedQty).gt(0) && (
+                        <span className="block text-xs text-emerald-700">
+                          {fmtQty(l.returnedQty, l.ingredient.unit)} returned
+                        </span>
+                      )}
                       {l.variancePct && !D(l.variancePct).isZero() && (
                         <span className="block text-xs text-amber-600">
                           {D(l.variancePct).gt(0) ? '+' : ''}
@@ -326,6 +366,17 @@ export const ProductionDetailPage = () => {
                     </Button>
                   </>
                 ))}
+              {p.status === 'approved' &&
+                can('leftovers:create') &&
+                p.lines.some((l) => l.ingredientType === 'material' && !l.fromOilBatch) && (
+                  <Button
+                    variant="secondary"
+                    icon={<Undo2 className="h-4 w-4" />}
+                    onClick={() => setReturning(true)}
+                  >
+                    Return unused material
+                  </Button>
+                )}
               {p.status === 'approved' && can('production:delete') && (
                 <Button
                   variant="secondary"
@@ -340,6 +391,7 @@ export const ProductionDetailPage = () => {
         />
       </div>
 
+      {returning && <ReturnModal production={p} onClose={() => setReturning(false)} />}
       <ReasonModal
         open={asking === 'reject'}
         title={`Reject ${p.number}`}
@@ -361,5 +413,73 @@ export const ProductionDetailPage = () => {
         onConfirm={(reason) => void run('reverse', reason, 'Production reversed')}
       />
     </>
+  );
+};
+
+/** FR-LFT-05: send unused material back to the lots it came from. */
+const ReturnModal = ({
+  production,
+  onClose,
+}: {
+  production: ProductionDto;
+  onClose: () => void;
+}) => {
+  const lines = production.lines.filter((l) => l.ingredientType === 'material' && !l.fromOilBatch);
+  const [lineId, setLineId] = useState(lines[0]?.id ?? '');
+  const [qty, setQty] = useState('');
+  const [note, setNote] = useState('');
+  const [send, state] = useReturnMaterialMutation();
+  const line = lines.find((l) => l.id === lineId);
+  const held = line ? D(line.actualQty).minus(line.returnedQty) : D(0);
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Return unused material"
+      description="It goes back into the store's price tags it came from, and this production's cost goes down."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={state.isLoading}
+            disabled={!D(qty).gt(0)}
+            onClick={async () => {
+              try {
+                await send({
+                  productionId: production.id,
+                  body: { productionLineId: lineId, qty, note },
+                }).unwrap();
+                toast.success('Returned to the store');
+                onClose();
+              } catch (e) {
+                toast.error(errorMessage(e));
+              }
+            }}
+          >
+            Return
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <SelectField
+          label="Material"
+          options={lines.map((l) => ({ value: l.id, label: l.ingredient.name }))}
+          value={lineId}
+          onChange={(e) => setLineId(e.target.value)}
+        />
+        <NumberStepper
+          label="Quantity to return"
+          value={qty}
+          onChange={setQty}
+          unit={line?.ingredient.unit}
+          step="0.5"
+          hint={line ? `Up to ${fmtQty(held.toFixed(), line.ingredient.unit)}` : undefined}
+        />
+        <TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+      </div>
+    </Modal>
   );
 };

@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (2 Dec 2026)
 
-**Phases 0–4 are done and committed on `main`. Phase 5 is built and tested but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 6: Oil batches and leftovers.**
+**Phases 0–5 are on `main`. Phase 6 is built and tested but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 7: Costing.**
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -16,14 +16,14 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 2     | Auth, users, roles, audit log (AT-12)                                                             | `2b5715a` | ✅             |
 | 3     | Setup and master data, Excel import/export, settings                                              | `7616a14` | ✅             |
 | 4     | Purchases, FIFO stock, approvals, alerts, notifications (AT-01/02/03/08 end to end)               | `b793e75` | ✅             |
-| 5     | Recipes, production, finished stock (AT-01/03/04/07 end to end)                                   | –         | ✅ uncommitted |
-| 6     | Oil batches and leftovers (FR-OIL, FR-LFT)                                                        | –         | ⏭ next         |
-| 7     | Costing (FR-CST)                                                                                  | –         |                |
+| 5     | Recipes, production, finished stock (AT-01/03/04/07 end to end)                                   | `6336c6e` | ✅             |
+| 6     | Oil batches, leftovers, material returns (AT-05/06/11 end to end)                                 | –         | ✅ uncommitted |
+| 7     | Costing (FR-CST)                                                                                  | –         | ⏭ next         |
 | 8     | Sales integration (FR-SAL)                                                                        | –         |                |
 | 9     | Dashboard and reports (FR-DSH, FR-RPT)                                                            | –         |                |
 | 10    | Hardening and go-live                                                                             | –         |                |
 
-**Checks:** `pnpm check` is green (23/23 tasks). Tests: 54 domain, 85 API integration, 3 UI. The Phase 5 screens were checked in the browser at tablet size (768×1024), going recipe → production → shortage block → approval → finished stock.
+**Checks:** `pnpm check` is green (23/23 tasks). Tests: 56 domain, 95 API integration, 3 UI. Phases 5 and 6 were checked in the browser at tablet size.
 
 ---
 
@@ -53,6 +53,12 @@ pnpm dev
   - The Sponge cake recipe v1: 1500 g flour plus Gas, one batch makes 20.
   - PRD-000001: 2 batches, 38 pc, 3.2 kg flour, approved. Cost ৳272 (৳7.1579/pc), finished lot F-000001. That leaves 14.8 kg of flour.
   - PRD-000002: rejected, after a test of the shortage block.
+- Phase 6 checks:
+  - Material OIL-SOY "Soybean oil" (reusable, limit 2 kg), with 10 kg bought at ৳200.
+  - Food item CHK-FRY "Chicken fry" (pc, 0.2 kg each), recipe v1: 0.5 kg flour plus 0.3 kg oil from an oil batch, one batch makes 20.
+  - OIL-000001: 8 kg, closed with 6 kg carried into OIL-000002, which is still open. B = ৳400, all of it shared to PRD-000003.
+  - PRD-000003: 20 Chicken fry, final cost ৳436.25 (৳21.8125/pc).
+  - LFT-000001: 3 Sponge cakes as waste, ৳21.47.
 
 ---
 
@@ -126,6 +132,32 @@ pnpm dev
 - **Kitchen mode:** a one-screen production entry with 48 px steppers and item buttons. `/production/options` gives kitchen staff the lookups they need without master-data access. Kitchen staff only see their own kitchen's productions (404 otherwise), and approvers with a kitchen limit only see theirs.
 - Productions show in the approvals inbox.
 
+### Phase 6: Oil batches, leftovers, material returns
+
+- **Oil batches (FR-OIL):**
+  - Draft → submitted → open, when the Manager approves and the oil is issued FIFO (`oil_batch_issue`) → closing → closed.
+  - Top-ups are requests the Manager approves; each one is another FIFO issue added to the batch cost.
+  - Closing records the oil left and what happens to it:
+    - Carry forward (BR-05) makes a new open batch at the same cost per kg.
+    - Return to stock makes an R- lot at the batch cost.
+    - Throwing oil away waits for the Manager (zero-waste policy), and the discarded value stays in B.
+  - B is split by output weight (kg from the item's weight per unit, or its weight unit) or by staff estimate (shares must total 100%). Rounding goes to the last production (BR-06).
+  - Closing is blocked while a top-up or a production that names the batch is still pending.
+  - The dashboard lists batches open longer than the reminder setting (FR-OIL-07).
+- **Production and oil:**
+  - A production with oil-batch lines must name an open batch of that oil before it can be submitted. It is linked to the batch (`OilBatchLink`) when approved.
+  - When the batch closes, the production gets its oil share and becomes final, and the rest of its output lot is revalued (`revalueFinishedLot`, a `cost_adjustment` row in the finished ledger).
+  - Reversal is blocked once the batch has closed.
+- **Leftovers (FR-LFT):**
+  - "Keep" moves nothing.
+  - Waste and staff meal leave finished stock FIFO at cost.
+  - "Turn into another item" moves the same total cost into a prepared item (for example cake → crumbs).
+  - Entries above `leftover.approvalValue` wait for the Manager.
+  - The list page shows the cost per action for a period (the waste cost for AT-11).
+- **Material returns (FR-LFT-05):** unused material from an approved production goes back to the exact lots it came from, last lot first (`returnToLots`, a `return` row in the ledger). The production's material cost, percent extras and unit cost drop, and its output is revalued.
+- **Kitchen lookups:** `/oil-batches/options` and `/leftovers/options` serve kitchen staff, who have no master-data access.
+- **Approvals inbox:** now also lists oil batches, top-ups, discard requests and leftovers.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -141,9 +173,26 @@ pnpm dev
 - **Oil-batch lines (until Phase 6):** they are recorded but take nothing from stock, and the production's cost stays "provisional" with an oil share of 0.
 - **Reversal ledger rows** use the type they undo, with the opposite sign and the reference "PRD-… reversal", so the daily sheets net out.
 - **Finished-stock alerts** are raised only for items that have a low-stock limit; selling out is normal for most items.
+- **Restated costs (FR-CST-02):**
+  - When an oil share or a material return changes a production's cost, only the stock still in its output lot is revalued.
+  - Anything already sold, wasted or used as an ingredient keeps the cost it left at.
+  - The production record holds the final cost; Phase 7 reports should read cost from the production, not from the lots.
+- **Oil returned to the store** comes back as a new R- lot at the batch's cost per kg, not into the original purchase lots.
+- **Reversals** are blocked once material has been returned from that production.
+- **Bug found in the Phase 6 browser check and fixed:** if a production or oil batch saved but failed to submit, pressing Send again created a second draft. The form now opens the saved draft instead, and it checks for a missing oil batch before saving.
 - **Bug found in the browser check and fixed:** in the recipe form, picking an ingredient showed the wrong unit (g instead of kg), because the unit list hadn't re-rendered yet. The unit dropdown is now driven by the form value, and the base unit is listed first.
 
-## Next: Phase 6, Oil batches and leftovers
+## Next: Phase 7, Costing
+
+Scope: FR-CST-01…05 and the month-end spreading job in the worker. Done when the cost breakdown screen matches the PRD burger example.
+
+Things to remember:
+
+- **Monthly spreading:** monthly-spread extra cost types (BR-08) are spread over the month's approved productions in their sections, in proportion to material cost (`spreadMonthly`). Use `recostProduction` so the remaining output is revalued the same way as oil shares.
+- **Estimates:** until month end, FR-CST-03 shows an estimate based on the previous month.
+- **Cost breakdown and variance:** the cost breakdown (FR-CST-04) and variance against the recipe estimate (FR-CST-05) can use the stored parts (`materialCost`, `preparedItemCost`, `oilCost`, `extraCost`) and `estimateVersion`.
+
+## Phase 6 plan notes (done): Oil batches and leftovers
 
 Scope: FR-OIL-01…07, FR-LFT-01…06, provisional → final cost (FR-CST-02). Done when AT-05, AT-06 and AT-11 pass end to end.
 
@@ -178,7 +227,6 @@ Things to remember:
 ## Known gaps to revisit
 
 - Purchase form: its unit dropdown has the same loose binding that was fixed in the recipe form. It shows the right unit today only because the base unit is listed first.
-- The production screen has no oil-batch picker yet (Phase 6).
 
 - The optional purchase attachment (FR-PUR-01) isn't built yet.
 - Per-report permission limits (Manager: stock + production; Store keeper: stock) belong in Phase 9.

@@ -97,6 +97,94 @@ approvalsRouter.get('/', async (req, res) => {
     }
   }
 
+  const ownKitchen = a.restrictToOwnKitchen ? { kitchenId: a.kitchenId ?? '' } : {};
+  if (can('oilBatches:approve')) {
+    const batches = await db().oilBatch.findMany({
+      where: {
+        ...ownKitchen,
+        OR: [
+          { status: { in: ['submitted', 'closing'] } },
+          { issues: { some: { status: 'pending', kind: 'top_up' } } },
+        ],
+      },
+      include: { material: { include: { baseUnit: true } }, kitchen: true, issues: true },
+    });
+    const people = await peopleById(db(), [
+      ...batches.map((b) => b.createdById),
+      ...batches.map((b) => b.closeRequestedById),
+      ...batches.flatMap((b) => b.issues.map((i) => i.createdById)),
+    ]);
+    for (const b of batches) {
+      const unit = b.material.baseUnit.symbol;
+      const base = {
+        id: b.id,
+        number: b.number,
+        date: isoDate(b.date),
+        amount: null,
+        flags: 0,
+        link: `/oil-batches/${b.id}`,
+      };
+      if (b.status === 'submitted') {
+        const open = b.issues.find((i) => i.kind === 'open');
+        items.push({
+          ...base,
+          kind: 'oil_batch',
+          submittedAt: b.submittedAt!.toISOString(),
+          createdBy: personOf(people, b.createdById)!,
+          summary: `Open: ${b.material.name} · ${open?.qty.toFixed() ?? '?'} ${unit} · ${b.kitchen.name}`,
+          own: b.createdById === a.userId,
+        });
+      }
+      if (b.status === 'closing') {
+        items.push({
+          ...base,
+          kind: 'oil_close',
+          submittedAt: b.closeRequestedAt!.toISOString(),
+          createdBy: personOf(people, b.closeRequestedById)!,
+          summary: `Discard ${b.remainingQty?.toFixed() ?? '?'} ${unit} of ${b.material.name}${b.discardReason ? ` · ${b.discardReason}` : ''}`,
+          own: b.closeRequestedById === a.userId,
+        });
+      }
+      for (const i of b.issues.filter((x) => x.kind === 'top_up' && x.status === 'pending')) {
+        items.push({
+          ...base,
+          kind: 'oil_top_up',
+          submittedAt: i.createdAt.toISOString(),
+          createdBy: personOf(people, i.createdById)!,
+          summary: `Top-up: ${i.qty.toFixed()} ${unit} of ${b.material.name} · ${b.kitchen.name}`,
+          own: i.createdById === a.userId,
+        });
+      }
+    }
+  }
+
+  if (can('leftovers:approve')) {
+    const leftovers = await db().leftover.findMany({
+      where: { status: 'submitted', ...ownKitchen },
+      include: { foodItem: { include: { unit: true } }, action: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const people = await peopleById(
+      db(),
+      leftovers.map((x) => x.createdById),
+    );
+    for (const x of leftovers) {
+      items.push({
+        kind: 'leftover',
+        id: x.id,
+        number: x.number,
+        date: isoDate(x.date),
+        submittedAt: x.createdAt.toISOString(),
+        createdBy: personOf(people, x.createdById)!,
+        summary: `${x.foodItem.name} · ${x.qty.toFixed()} ${x.foodItem.unit.symbol} · ${x.action.name}`,
+        amount: x.cost.toFixed(2),
+        flags: 0,
+        link: `/leftovers/${x.id}`,
+        own: x.createdById === a.userId,
+      });
+    }
+  }
+
   items.sort((p, q) => p.submittedAt.localeCompare(q.submittedAt));
   ok(res, items);
 });

@@ -18,3 +18,22 @@ export const resolveStore = async (c: Db, auth: AuthContext, storeId?: string | 
   if (!store || !store.active) throw AppError.badRequest('No active store is set up', 'NO_STORE');
   return store;
 };
+
+/** The kitchen a new kitchen record (production, oil batch, leftover) belongs to: the user's own, else the branch's first kitchen. */
+export const resolveKitchen = async (
+  c: Db,
+  auth: AuthContext,
+  scope: string | null,
+  branchId: string,
+) => {
+  const id = scope ?? auth.kitchenId;
+  const kitchen = id
+    ? await c.kitchen.findUnique({ where: { id } })
+    : await c.kitchen.findFirst({
+        where: { branchId, active: true },
+        orderBy: { createdAt: 'asc' },
+      });
+  if (!kitchen || !kitchen.active)
+    throw AppError.badRequest('No active kitchen is set up', 'NO_KITCHEN');
+  return kitchen;
+};

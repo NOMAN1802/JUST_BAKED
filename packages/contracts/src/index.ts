@@ -5,6 +5,7 @@ export * from './domain';
 export * from './health';
 export * from './master';
 export * from './notifications';
+export * from './oil';
 export * from './purchases';
 export * from './permissions';
 export * from './production';

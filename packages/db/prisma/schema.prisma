@@ -56,6 +56,8 @@ model Kitchen {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   productions Production[]
+  oilBatches  OilBatch[]
+  leftovers   Leftover[]
 
   @@index([branchId])
   @@map("kitchens")
@@ -265,6 +267,7 @@ model Material {
   openingStocks       OpeningStock[]
   recipeLines         RecipeLine[]
   productionLines     ProductionLine[]
+  oilBatches          OilBatch[]
 
   @@index([categoryId])
   @@map("materials")
@@ -333,6 +336,8 @@ model FoodItem {
   finishedLots     FinishedLot[]
   finishedLedger   FinishedLedger[]
   finishedStocks   FinishedStock[]
+  leftovers        Leftover[]       @relation("LeftoverItem")
+  convertedInto    Leftover[]       @relation("LeftoverTarget")
 
   @@index([categoryId])
   @@index([sectionId])
@@ -368,13 +373,14 @@ model ExtraCostTypeSection {
 
 /// FR-SET-09
 model LeftoverAction {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @unique
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String     @unique
   /// keep_in_stock | convert_to_item | staff_meal | waste
   effect    String
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  leftovers Leftover[]
 
   @@map("leftover_actions")
 }
@@ -776,6 +782,10 @@ model Production {
   foodItem         FoodItem              @relation(fields: [foodItemId], references: [id])
   recipeVersionId  String                @db.Uuid
   recipeVersion    RecipeVersion         @relation(fields: [recipeVersionId], references: [id])
+  oilBatchId       String?               @db.Uuid
+  oilBatch         OilBatch?             @relation(fields: [oilBatchId], references: [id])
+  oilLink          OilBatchLink?
+  returns          MaterialReturn[]
   batches          Decimal               @db.Decimal(14, 3)
   plannedOutput    Decimal               @db.Decimal(14, 3)
   actualOutput     Decimal?              @db.Decimal(14, 3)
@@ -834,6 +844,8 @@ model ProductionLine {
   varianceReason String?
   /// FIFO cost of what was used, set on approval.
   cost           Decimal?           @db.Decimal(14, 2)
+  returnedQty    Decimal            @default(0) @db.Decimal(14, 3)
+  returns        MaterialReturn[]
   lotUses        ProductionLotUse[]
 
   @@unique([productionId, lineNo])
@@ -938,4 +950,155 @@ model FinishedStock {
 
   @@id([foodItemId, storeId])
   @@map("finished_stocks")
+}
+
+// ───────────────────────── Oil batches (FR-OIL, SRS 5.4) ─────────────────────────
+
+/// Workflow: draft → submitted → open (stock issued on approval) → closing (discard waiting for
+/// approval) → closed. Productions link only to open batches; closing allocates the net cost.
+model OilBatch {
+  id                 String          @id @default(uuid()) @db.Uuid
+  number             String          @unique
+  date               DateTime        @db.Date
+  branchId           String          @db.Uuid
+  storeId            String          @db.Uuid
+  kitchenId          String          @db.Uuid
+  kitchen            Kitchen         @relation(fields: [kitchenId], references: [id])
+  materialId         String          @db.Uuid
+  material           Material        @relation(fields: [materialId], references: [id])
+  status             String          @default("draft")
+  /// output_weight | staff_estimate (FR-OIL-06)
+  splitMethod        String
+  note               String?
+  /// BR-05: the batch whose leftover oil started this one.
+  carriedFromId      String?         @unique @db.Uuid
+  carriedFrom        OilBatch?       @relation("OilCarry", fields: [carriedFromId], references: [id])
+  carriedTo          OilBatch?       @relation("OilCarry")
+  /// Totals of posted issues (opening, top-ups, carried in).
+  issuedQty          Decimal         @default(0) @db.Decimal(14, 3)
+  issuedCost         Decimal         @default(0) @db.Decimal(18, 4)
+  remainingQty       Decimal?        @db.Decimal(14, 3)
+  /// carry_forward | return_to_stock | discard
+  remainingAction    String?
+  discardReason      String?
+  remainingValue     Decimal?        @db.Decimal(14, 2)
+  netCost            Decimal?        @db.Decimal(14, 2)
+  closeRequestedById String?         @db.Uuid
+  closeRequestedAt   DateTime?
+  closedById         String?         @db.Uuid
+  closedAt           DateTime?
+  createdById        String          @db.Uuid
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  submittedAt        DateTime?
+  approvedById       String?         @db.Uuid
+  approvedAt         DateTime?
+  rejectedById       String?         @db.Uuid
+  rejectedAt         DateTime?
+  rejectionReason    String?
+  issues             OilBatchIssue[]
+  links              OilBatchLink[]
+  productions        Production[]
+
+  @@index([status])
+  @@index([kitchenId, status])
+  @@map("oil_batches")
+}
+
+/// FR-OIL-01/03, BR-05: oil going into a batch. Opening and top-ups take store stock FIFO when
+/// approved; carried-in oil keeps its cost per unit.
+model OilBatchIssue {
+  id           String    @id @default(uuid()) @db.Uuid
+  batchId      String    @db.Uuid
+  batch        OilBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  /// open | top_up | carry_in
+  kind         String
+  /// pending | posted | rejected
+  status       String    @default("pending")
+  date         DateTime  @db.Date
+  qty          Decimal   @db.Decimal(14, 3)
+  cost         Decimal?  @db.Decimal(18, 4)
+  note         String?
+  createdById  String    @db.Uuid
+  createdAt    DateTime  @default(now())
+  approvedById String?   @db.Uuid
+  approvedAt   DateTime?
+
+  @@index([batchId])
+  @@map("oil_batch_issues")
+}
+
+/// FR-OIL-02: an approved production that used the batch, its staff share and allocated cost.
+model OilBatchLink {
+  id            String     @id @default(uuid()) @db.Uuid
+  batchId       String     @db.Uuid
+  batch         OilBatch   @relation(fields: [batchId], references: [id])
+  productionId  String     @unique @db.Uuid
+  production    Production @relation(fields: [productionId], references: [id])
+  sharePct      Decimal?   @db.Decimal(7, 4)
+  allocatedCost Decimal?   @db.Decimal(14, 2)
+  createdAt     DateTime   @default(now())
+
+  @@index([batchId])
+  @@map("oil_batch_links")
+}
+
+// ───────────────────────── Leftovers (FR-LFT) ─────────────────────────
+
+/// FR-LFT-01..04, 06: saved (stock moves at once) or submitted → approved | rejected above the limit.
+model Leftover {
+  id              String         @id @default(uuid()) @db.Uuid
+  number          String         @unique
+  date            DateTime       @db.Date
+  branchId        String         @db.Uuid
+  storeId         String         @db.Uuid
+  kitchenId       String         @db.Uuid
+  kitchen         Kitchen        @relation(fields: [kitchenId], references: [id])
+  foodItemId      String         @db.Uuid
+  foodItem        FoodItem       @relation("LeftoverItem", fields: [foodItemId], references: [id])
+  qty             Decimal        @db.Decimal(14, 3)
+  actionId        String         @db.Uuid
+  action          LeftoverAction @relation(fields: [actionId], references: [id])
+  /// Copied from the action when saved: keep_in_stock | convert_to_item | staff_meal | waste
+  effect          String
+  convertToItemId String?        @db.Uuid
+  convertToItem   FoodItem?      @relation("LeftoverTarget", fields: [convertToItemId], references: [id])
+  convertQty      Decimal?       @db.Decimal(14, 3)
+  note            String?
+  status          String
+  /// FIFO value: estimate until stock moves, then the posted cost.
+  cost            Decimal        @db.Decimal(14, 2)
+  postedAt        DateTime?
+  createdById     String         @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  approvedById    String?        @db.Uuid
+  approvedAt      DateTime?
+  rejectedById    String?        @db.Uuid
+  rejectedAt      DateTime?
+  rejectionReason String?
+
+  @@index([date])
+  @@index([effect, date])
+  @@index([status])
+  @@map("leftovers")
+}
+
+/// FR-LFT-05: unused material from an approved production, returned to the lots it came from.
+model MaterialReturn {
+  id               String         @id @default(uuid()) @db.Uuid
+  number           String         @unique
+  date             DateTime       @db.Date
+  productionId     String         @db.Uuid
+  production       Production     @relation(fields: [productionId], references: [id])
+  productionLineId String         @db.Uuid
+  productionLine   ProductionLine @relation(fields: [productionLineId], references: [id])
+  qty              Decimal        @db.Decimal(14, 3)
+  value            Decimal        @db.Decimal(14, 2)
+  note             String?
+  createdById      String         @db.Uuid
+  createdAt        DateTime       @default(now())
+
+  @@index([productionId])
+  @@map("material_returns")
 }

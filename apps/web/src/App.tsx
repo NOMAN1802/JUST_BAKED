@@ -26,6 +26,12 @@ import { ProductionPage } from '@/pages/production/ProductionPage';
 import { RecipeDetailPage } from '@/pages/recipes/RecipeDetailPage';
 import { RecipeFormPage } from '@/pages/recipes/RecipeFormPage';
 import { RecipesPage } from '@/pages/recipes/RecipesPage';
+import { LeftoverDetailPage } from '@/pages/leftovers/LeftoverDetailPage';
+import { LeftoverFormPage } from '@/pages/leftovers/LeftoverFormPage';
+import { LeftoversPage } from '@/pages/leftovers/LeftoversPage';
+import { OilBatchDetailPage } from '@/pages/oil/OilBatchDetailPage';
+import { OilBatchFormPage } from '@/pages/oil/OilBatchFormPage';
+import { OilBatchesPage } from '@/pages/oil/OilBatchesPage';
 import { AppShell } from '@/routes/AppShell';
 import { RequireAuth } from '@/routes/RequireAuth';
 
@@ -76,6 +82,13 @@ export const App = () => (
       <Route path="production/new" element={<ProductionFormPage key="new" />} />
       <Route path="production/:id" element={<ProductionDetailPage />} />
       <Route path="production/:id/edit" element={<ProductionFormPage key="edit" />} />
+      <Route path="oil-batches" element={<OilBatchesPage />} />
+      <Route path="oil-batches/new" element={<OilBatchFormPage key="new" />} />
+      <Route path="oil-batches/:id" element={<OilBatchDetailPage />} />
+      <Route path="oil-batches/:id/edit" element={<OilBatchFormPage key="edit" />} />
+      <Route path="leftovers" element={<LeftoversPage />} />
+      <Route path="leftovers/new" element={<LeftoverFormPage />} />
+      <Route path="leftovers/:id" element={<LeftoverDetailPage />} />
       <Route path="finished-stock" element={<FinishedStockPage />} />
       <Route path="finished-stock/daily" element={<FinishedDailySheetPage />} />
       <Route path="setup" element={<SetupHubPage />} />

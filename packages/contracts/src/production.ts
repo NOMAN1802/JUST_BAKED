@@ -221,6 +221,8 @@ export const productionInputSchema = z.object({
   date: isoDateSchema,
   foodItemId: z.uuid('Pick a food item'),
   recipeVersionId: z.uuid().optional(),
+  /** FR-PRD-05: the open oil batch that oil-batch lines come from. */
+  oilBatchId: z.preprocess((v) => (v === '' ? null : v), z.uuid().nullable().optional()),
   batches: positiveDecimal(3, 'Number of batches'),
   actualOutput: z.preprocess(
     (v) => (v === '' || v === undefined ? null : v),
@@ -289,14 +291,17 @@ export interface ProductionLineDto {
   /** (actual − planned) ÷ planned × 100, or null when planned is zero. */
   variancePct: string | null;
   varianceReason: string | null;
-  /** Set on approval: FIFO cost of what was used. */
+  /** Set on approval: FIFO cost of what was used (less anything returned). */
   cost: string | null;
+  /** FR-LFT-05: quantity returned to store stock after approval. */
+  returnedQty: string;
   lots: { lotNo: string; qty: string; unitCost: string }[];
 }
 
 export interface ProductionDto extends ProductionSummaryDto {
   section: { id: string; name: string };
   recipe: { id: string; versionId: string; versionNo: number; expectedOutput: string };
+  oilBatch: { id: string; number: string; status: string } | null;
   note: string | null;
   lines: ProductionLineDto[];
   extraCosts: {
@@ -355,6 +360,8 @@ export interface ProductionOptionsDto {
     defaultValue: string;
     sectionIds: string[];
   }[];
+  /** FR-PRD-05: open oil batches of the user's kitchen. */
+  oilBatches: { id: string; number: string; materialId: string; date: string }[];
   /** FR-PRD-03 */
   varianceReasonPct: number;
 }

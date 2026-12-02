@@ -467,7 +467,7 @@ describe('production (FR-PRD)', () => {
     await assertBooksBalance();
   });
 
-  it('oil-batch lines take nothing from stock yet and leave the cost provisional (FR-CST-02)', async () => {
+  it('oil-batch lines take no stock themselves; cost stays provisional until the batch closes (FR-CST-02)', async () => {
     await buy([
       { materialId: ids.flour, qty: '10', unitPrice: '60' },
       { materialId: ids.oil, qty: '5', unitPrice: '200' },
@@ -480,10 +480,19 @@ describe('production (FR-PRD)', () => {
       ],
       '10',
     );
-    const p = (await approve(await produce(ids.cake, '1', '10'))).body.data;
+    const batch = await api()
+      .post('/api/v1/oil-batches')
+      .set(bearer(cook))
+      .send({ date: today, materialId: ids.oil, qty: '3' });
+    await api().post(`/api/v1/oil-batches/${batch.body.data.id}/submit`).set(bearer(cook));
+    await api().post(`/api/v1/oil-batches/${batch.body.data.id}/approve`).set(bearer(boss));
+    expect(await materialQty(ids.oil)).toBe('2'); // the batch took 3 kg, not the production
+    const p = (
+      await approve(await produce(ids.cake, '1', '10', { oilBatchId: batch.body.data.id }))
+    ).body.data;
     expect(p.costStatus).toBe('provisional');
     expect(p.costs.oilCost).toBe('0.00');
-    expect(await materialQty(ids.oil)).toBe('5');
+    expect(await materialQty(ids.oil)).toBe('2');
   });
 
   it('SRS 6: needs actual output to submit, the creator cannot approve, and rejection returns it', async () => {

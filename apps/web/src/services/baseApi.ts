@@ -62,6 +62,8 @@ export const baseApi = createApi({
     'Recipe',
     'Production',
     'Finished',
+    'Oil',
+    'Leftover',
   ],
   endpoints: () => ({}),
 });

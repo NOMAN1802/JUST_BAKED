@@ -68,3 +68,22 @@ describe('estimateFifoCost (FR-RCP-05)', () => {
     expect(estimateFifoCost([], '2', null).basis).toBe('none');
   });
 });
+
+describe('outputWeightKg (SRS 5.4)', () => {
+  it('uses weight per unit, else the weight unit, else gives up', async () => {
+    const { outputWeightKg } = await import('./oil');
+    expect(outputWeightKg('20', { dimension: 'count', factor: '1' }, '0.25')!.toString()).toBe('5');
+    expect(outputWeightKg('1500', { dimension: 'weight', factor: '0.001' }, null)!.toString()).toBe(
+      '1.5',
+    );
+    expect(outputWeightKg('10', { dimension: 'count', factor: '1' }, null)).toBeNull();
+  });
+});
+
+describe('leftoverNeedsApproval (FR-LFT-06)', () => {
+  it('needs approval only above the limit', async () => {
+    const { leftoverNeedsApproval } = await import('./production');
+    expect(leftoverNeedsApproval('1000', '1000')).toBe(false);
+    expect(leftoverNeedsApproval('1000.01', '1000')).toBe(true);
+  });
+});

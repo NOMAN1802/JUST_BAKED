@@ -65,6 +65,8 @@ export const FINISHED_TXN_TYPES = [
   'conversion',
   'staff_meal',
   'waste',
+  /** Restated cost of stock still in a lot (an oil share added when the batch closes). */
+  'cost_adjustment',
 ] as const;
 export const finishedTxnTypeSchema = z.enum(FINISHED_TXN_TYPES);
 export type FinishedTxnType = z.infer<typeof finishedTxnTypeSchema>;

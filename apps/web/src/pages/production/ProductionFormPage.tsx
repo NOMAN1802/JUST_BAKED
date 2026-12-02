@@ -73,6 +73,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
       ? existing.extraCosts.map((x) => ({ extraCostTypeId: x.extraCostType.id, value: x.value }))
       : null,
   );
+  const [oilBatchId, setOilBatchId] = useState(existing?.oilBatch?.id ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const item = options?.items.find((i) => i.id === itemId);
@@ -109,9 +110,14 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
     setActual({});
     setReasons({});
     setExtras(null);
+    setOilBatchId('');
     setErrors({});
   };
 
+  const oilLines = recipeLines.filter((l) => l.fromOilBatch);
+  const oilBatches = (options?.oilBatches ?? []).filter((b) =>
+    oilLines.every((l) => l.ingredient.id === b.materialId),
+  );
   const plannedQty = (l: RecipeLine) => D(l.perBatchQty).times(D(batches)).toDecimalPlaces(3);
   const actualQty = (l: RecipeLine) => actual[l.id] ?? plannedQty(l).toFixed();
   const needsReason = (l: RecipeLine) => {
@@ -124,6 +130,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
     date,
     foodItemId: itemId,
     ...(keepsOwnVersion ? { recipeVersionId: existing.recipe.versionId } : {}),
+    oilBatchId: oilLines.length ? oilBatchId || null : null,
     batches,
     actualOutput: output,
     note,
@@ -141,14 +148,26 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
       setErrors({ actualOutput: 'Enter how much was made' });
       return;
     }
+    if (andSubmit && oilLines.length && !oilBatchId) {
+      setErrors({ oilBatchId: 'Pick the oil batch you fried in' });
+      toast.error('Pick the oil batch you fried in');
+      return;
+    }
+    let saved: { id: string; number: string } | null = null;
     try {
-      const saved = await save({ id, body: body() }).unwrap();
+      saved = await save({ id, body: body() }).unwrap();
       if (andSubmit) {
         await act({ id: saved.id, action: 'submit' }).unwrap();
         toast.success(`${saved.number} sent for approval`);
       } else toast.success(`${saved.number} saved as draft`);
       navigate(`/production/${saved.id}`);
     } catch (e) {
+      // Saved but not sent: open the draft, so trying again does not create a second one.
+      if (saved && !id) {
+        toast.error(`${saved.number} was saved as a draft but not sent: ${errorMessage(e)}`);
+        navigate(`/production/${saved.id}/edit`);
+        return;
+      }
       const f = fieldErrors(e);
       setErrors(f);
       if (!Object.keys(f).length) toast.error(errorMessage(e));
@@ -282,6 +301,44 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
               </div>
             )}
           </section>
+
+          {oilLines.length > 0 && (
+            <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
+              <h2 className="flex items-center gap-2 font-semibold text-slate-900">
+                <Droplets className="h-5 w-5 text-amber-600" /> Which oil batch did you fry in?
+              </h2>
+              {oilBatches.length === 0 && (
+                <p className="text-sm text-amber-800">
+                  No open oil batch for {oilLines[0]!.ingredient.name}.{' '}
+                  <Link to="/oil-batches/new" className="font-semibold underline">
+                    Open one
+                  </Link>{' '}
+                  first; you can save this as a draft meanwhile.
+                </p>
+              )}
+              <div className="grid gap-2 sm:grid-cols-3">
+                {oilBatches.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setOilBatchId(b.id)}
+                    className={cn(
+                      'min-h-12 rounded-xl border px-3 text-left text-sm font-semibold',
+                      b.id === oilBatchId
+                        ? 'border-brand bg-brand-light/60 text-brand-dark'
+                        : 'border-slate-200 bg-white text-slate-700',
+                    )}
+                  >
+                    {b.number}
+                    <span className="block text-xs font-normal text-slate-500">
+                      opened {b.date.split('-').reverse().join('/')}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {errors.oilBatchId && <p className="text-xs text-danger">{errors.oilBatchId}</p>}
+            </section>
+          )}
 
           <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="font-semibold text-slate-900">Ingredients used</h2>
