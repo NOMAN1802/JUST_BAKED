@@ -1,5 +1,11 @@
 import type { Request, RequestHandler } from 'express';
-import type { Action, Module } from '@jb/contracts';
+import {
+  canSeeReportCategory,
+  type Action,
+  type Module,
+  type PermissionKey,
+  type ReportCategory,
+} from '@jb/contracts';
 import { AppError } from '../utils/AppError';
 
 /** Server-side permission check on every protected route (NFR-05). Use after `authenticate`. */
@@ -31,6 +37,24 @@ export const kitchenScopedQuery = (req: Request): Record<string, unknown> => {
   const kitchenId = kitchenScope(req);
   return kitchenId ? { ...req.query, kitchenId } : { ...req.query };
 };
+
+/**
+ * SRS 4.12: a screen that shows a report category (Costing) is open to the same roles as the
+ * reports of that category. Includes the `reports:view` check.
+ */
+export const authorizeReportCategory =
+  (category: ReportCategory): RequestHandler =>
+  (req, _res, next) => {
+    const auth = req.auth;
+    if (!auth) throw AppError.unauthorized();
+    const viewer = {
+      isAdmin: auth.isAdmin,
+      roleCode: auth.roleCode,
+      has: (p: PermissionKey) => auth.permissions.has(p),
+    };
+    if (!canSeeReportCategory(viewer, category)) throw AppError.forbidden();
+    next();
+  };
 
 /** Passes when the user holds any one of the permissions (e.g. stock views for buyers and counters). */
 export const authorizeAny =

@@ -7,8 +7,8 @@ import { linkForPath } from './navigation';
 /** Shows "no access" for screens the user's role cannot open. The API enforces this too. */
 export const RequirePermission = ({ children }: { children: ReactNode }) => {
   const { pathname } = useLocation();
-  const { can } = usePermissions();
+  const { allows } = usePermissions();
   const link = linkForPath(pathname);
-  if (link && !can(link.needs)) return <ForbiddenPage />;
+  if (link && !allows(link)) return <ForbiddenPage />;
   return <>{children}</>;
 };

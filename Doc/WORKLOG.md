@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is done and tested locally (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: the user manual and UAT, then go-live on the client's server once hosting and the domain are known.
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is on `main` (`c71e5d0`). The user manual (`Doc/USER_MANUAL.md`) is drafted, not committed yet. Next in Phase 10: UAT, then go-live on the client's server once hosting and the domain are known.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,7 +21,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose done; UAT to go     | `a65ff82` | 🔄 in progress |
+| 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose, manual; UAT to go  | `c71e5d0` | 🔄 in progress |
 
 **Checks:** `pnpm check` is green (28/28 tasks). `pnpm e2e` passes: 10 browser tests covering AT-01…12, in about 2 minutes. Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
 
@@ -381,6 +381,18 @@ pnpm dev
 - **CI:** a new `docker` job builds all four images after `check` and pushes nothing.
 - **Not done:** Let's Encrypt needs a real domain, so it is untested. Off-site backup copies wait for the client.
 
+### Phase 10 (in progress): User manual
+
+- **`Doc/USER_MANUAL.md`**, for the client's staff, in plain language:
+  - Part 1: the basics for everyone (sign-in, lockout and idle timeout, the menu and bell, DD/MM/YYYY and ৳, the draft → approval → stock steps, price tags and FIFO).
+  - Parts 2–5: one part per built-in role (Store keeper, Kitchen staff, Manager, Admin), step by step, using the screens' own button and field names.
+  - Part 6: the 15 reports and which role sees which. Part 7: common messages and what to do. A glossary at the end.
+- **How it was checked:** every label it quotes was pulled from the screen source and checked to exist; the rules (back-dating 3 days, leftovers over ৳1,000, reversals, oil discard approval, the defaults in Settings) were read from the API and `SETTING_DEFAULTS`. It was not clicked through in a browser: the local stack's self-signed certificate isn't trusted by the browser pane. The UAT walk-through will cover that.
+- **Found while writing it:**
+  - **Fixed: Costing screen access (SRS 4.12, NFR-05).** `/costing` (cost breakdown, sales and margin) needed only `reports:view`, so the Store keeper could open it although the Reports screen hides costing and sales reports from that role. The report-category rule now lives in `@jb/contracts` (`canSeeReportCategory`) and is used by the reports catalogue, a new `authorizeReportCategory` middleware on `/costing/*`, and the web menu, route guard and tabs. Cost breakdown and month end are the costing category (Admin, or a custom role with `dashboard:view`); variance is the production category (Admin and Manager). So the Store keeper no longer sees Costing, and the Manager sees only Variance (`/costing` sends them there). Tests: `access.test.ts` (each role, and a custom role) and the web app's first test, `routes/navigation.test.ts`.
+  - Reversals need `delete`, which only the Admin has by default (see Known gaps).
+- If a setting default or a screen label changes, update the manual too.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -414,7 +426,8 @@ Scope (plan section 7):
 - ~~Security review (NFR-05)~~ done; see "Phase 10 (in progress): Security review" above.
 - ~~Playwright tests for AT-01…12~~ done; see "Phase 10 (in progress): Browser acceptance tests" above.
 - ~~Production Docker Compose (api, worker, web, nginx, HTTPS)~~ done; see "Phase 10 (in progress): Production Docker Compose" above. Go-live itself waits for the client's server and domain.
-- User manual and UAT.
+- ~~User manual~~ drafted; see "Phase 10 (in progress): User manual" above.
+- UAT: a checklist from SRS 10.1 AT-01…12 with steps, expected results and a sign-off sheet, run by the client on a UAT server.
 
 Things to remember:
 
@@ -496,5 +509,6 @@ Things to remember:
 - Date pickers use the browser's own format (mm/dd/yyyy on this machine). Consider a DD/MM/YYYY picker.
 - `JWT_REFRESH_SECRET` in `.env.example` is unused and can be removed.
 - The production API image is about 850 MB. Most of it is Prisma's CLI, engines and Studio, plus TypeScript, which pnpm installs as optional peers of `@prisma/client`; the API doesn't need them at run time. Trim them once there is time to test it.
+- **Reversals:** reversing a purchase or production needs `purchases:delete` / `production:delete`, which only the Admin has by default. The manual says so. Confirm with the client that the Manager should not reverse.
 - The Let's Encrypt steps in `Doc/DEPLOY.md` are untested: they need a real domain pointing at a server.
 - The reference repo INV-KINPOWER has `.env` files committed on GitHub. Rotate those secrets.

@@ -14,13 +14,13 @@ import { RequirePermission } from './RequirePermission';
 import { visibleNavigation } from './navigation';
 
 export const AppShell = () => {
-  const { user, can } = usePermissions();
+  const { user, allows } = usePermissions();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [logout] = useLogoutMutation();
   const { data: branding } = useGetBrandingQuery();
   const [changingPassword, setChangingPassword] = useState(false);
-  const items = useMemo(() => visibleNavigation(can), [can]);
+  const items = useMemo(() => visibleNavigation(allows), [allows]);
 
   const signOut = async () => {
     await logout()

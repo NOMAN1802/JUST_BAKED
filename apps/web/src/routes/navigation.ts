@@ -16,7 +16,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
-import type { PermissionKey } from '@jb/contracts';
+import type { PermissionKey, ReportCategory } from '@jb/contracts';
 import type { IconComponent, NavItem } from '@jb/ui';
 
 /** Any one of these permissions shows the item. No permission means every signed-in user. */
@@ -27,6 +27,10 @@ interface AppNavLink {
   to: string;
   icon: IconComponent;
   needs?: Needs;
+  /** SRS 4.12 report categories: the user must see at least one (Costing). */
+  reports?: readonly ReportCategory[];
+  /** A route rule only: guards a sub-page but is not shown in the sidebar. */
+  hidden?: boolean;
   /** Plan phase that builds this screen; shown on the placeholder page. */
   phase?: number;
 }
@@ -102,7 +106,29 @@ export const appNavigation: AppNavItem[] = [
     needs: 'finishedStock:view',
     phase: 5,
   },
-  { label: 'Costing', to: '/costing', icon: Calculator, needs: 'reports:view', phase: 7 },
+  {
+    label: 'Costing',
+    to: '/costing',
+    icon: Calculator,
+    needs: 'reports:view',
+    // Cost breakdown and month end are costing reports; variance is a production report.
+    reports: ['costing', 'production'],
+    phase: 7,
+  },
+  {
+    label: 'Variance',
+    to: '/costing/variance',
+    icon: Calculator,
+    reports: ['production'],
+    hidden: true,
+  },
+  {
+    label: 'Month end',
+    to: '/costing/month-end',
+    icon: Calculator,
+    reports: ['costing'],
+    hidden: true,
+  },
   {
     label: 'Sales import',
     icon: Upload,
@@ -163,13 +189,15 @@ export const linkForPath = (pathname: string): AppNavLink | undefined =>
     .sort((a, b) => b.to.length - a.to.length)[0];
 
 /** The sidebar for a user: hides links they cannot use and groups left empty. */
-export const visibleNavigation = (can: (n: Needs) => boolean): NavItem[] =>
+export const visibleNavigation = (allows: (link: AppNavLink) => boolean): NavItem[] =>
   appNavigation.flatMap((item): NavItem[] => {
     if (isGroup(item)) {
       const children = item.children
-        .filter((c) => can(c.needs))
+        .filter((c) => !c.hidden && allows(c))
         .map(({ label, to, icon }) => ({ label, to, icon }));
       return children.length ? [{ label: item.label, icon: item.icon, children }] : [];
     }
-    return can(item.needs) ? [{ label: item.label, to: item.to, icon: item.icon }] : [];
+    return !item.hidden && allows(item)
+      ? [{ label: item.label, to: item.to, icon: item.icon }]
+      : [];
   });

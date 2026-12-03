@@ -1,14 +1,21 @@
 import { Router } from 'express';
 import { auditMeta } from '../../lib/audit';
 import { ok } from '../../lib/http';
-import { authorize, kitchenScopedQuery } from '../../middlewares/authorize';
+import {
+  authorize,
+  authorizeReportCategory,
+  kitchenScopedQuery,
+} from '../../middlewares/authorize';
 import { previousMonth, monthOf } from '@jb/domain';
 import * as costing from './costing.service';
 
-/** FR-CST: month-end spreading (Admin), cost breakdown and variance (reports). */
+/**
+ * FR-CST: month-end spreading (Admin), cost breakdown and variance. Viewing follows the report
+ * categories of SRS 4.12: breakdown and month end are costing, variance is production.
+ */
 export const costingRouter = Router();
 
-costingRouter.get('/month-end', authorize('reports', 'view'), async (req, res) => {
+costingRouter.get('/month-end', authorizeReportCategory('costing'), async (req, res) => {
   ok(
     res,
     await costing.monthEndStatus(String(req.query.month ?? previousMonth(monthOf(new Date())))),
@@ -22,10 +29,10 @@ costingRouter.post('/month-end', authorize('settings', 'edit'), async (req, res)
   });
 });
 
-costingRouter.get('/breakdown', authorize('reports', 'view'), async (req, res) => {
+costingRouter.get('/breakdown', authorizeReportCategory('costing'), async (req, res) => {
   ok(res, await costing.costBreakdown(kitchenScopedQuery(req) as never));
 });
 
-costingRouter.get('/variance', authorize('reports', 'view'), async (req, res) => {
+costingRouter.get('/variance', authorizeReportCategory('production'), async (req, res) => {
   ok(res, await costing.costVariance(kitchenScopedQuery(req) as never));
 });

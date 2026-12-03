@@ -266,7 +266,7 @@ describe('margin and stock (FR-SAL-03/07, BR-09/10)', () => {
     expect(res.body.data.lines[0]).toMatchObject({ cogs: '2300.00', shortageQty: null });
     expect(await finished(ids.burger)).toBe('0');
     const row = (
-      await api().get(`/api/v1/costing/breakdown?from=${today}&to=${today}`).set(bearer(boss))
+      await api().get(`/api/v1/costing/breakdown?from=${today}&to=${today}`).set(bearer(admin))
     ).body.data.rows[0];
     expect(row).toMatchObject({
       sales: '3420.00',

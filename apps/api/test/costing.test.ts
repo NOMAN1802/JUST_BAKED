@@ -169,7 +169,7 @@ describe('cost breakdown (FR-CST-01/04/05)', () => {
 
     const res = await api()
       .get(`/api/v1/costing/breakdown?from=${today}&to=${today}&groupBy=item`)
-      .set(bearer(boss));
+      .set(bearer(admin));
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.data.rows).toHaveLength(1);
     expect(res.body.data.rows[0]).toMatchObject({

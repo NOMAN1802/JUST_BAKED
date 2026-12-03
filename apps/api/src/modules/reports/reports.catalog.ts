@@ -1,4 +1,9 @@
-import type { ReportCategory, ReportDefinitionDto, ReportQuery } from '@jb/contracts';
+import {
+  canSeeReportCategory,
+  type ReportCategory,
+  type ReportDefinitionDto,
+  type ReportQuery,
+} from '@jb/contracts';
 import { Prisma } from '@jb/db';
 import { D, dec, type Dec } from '@jb/domain';
 import type { Cell, ReportColumn } from '@jb/reports';
@@ -798,29 +803,9 @@ export const REPORTS: ReportDef[] = [
   },
 ];
 
-/**
- * SRS 4.12 "Reports": the Admin sees all; the Manager sees stock and production; the Store keeper
- * sees stock; Kitchen staff see none (AT-12). Custom roles see a category when they hold its module.
- */
-export const canSeeCategory = (auth: AuthContext, category: ReportCategory): boolean => {
-  if (auth.isAdmin) return true;
-  if (!auth.permissions.has('reports:view')) return false;
-  switch (auth.roleCode) {
-    case 'manager':
-      return category === 'stock' || category === 'production';
-    case 'store_keeper':
-      return category === 'stock';
-    case 'kitchen_staff':
-      return false;
-    default: {
-      const needs = {
-        purchase: 'purchases:view',
-        stock: 'stockAdjustments:view',
-        production: 'production:view',
-        costing: 'dashboard:view',
-        sales: 'salesImport:view',
-      } as const;
-      return auth.permissions.has(needs[category]);
-    }
-  }
-};
+/** SRS 4.12 report access by category; the rule itself is shared with the web app. */
+export const canSeeCategory = (auth: AuthContext, category: ReportCategory): boolean =>
+  canSeeReportCategory(
+    { isAdmin: auth.isAdmin, roleCode: auth.roleCode, has: (p) => auth.permissions.has(p) },
+    category,
+  );

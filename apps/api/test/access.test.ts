@@ -32,6 +32,44 @@ describe('permissions are checked on the server (NFR-05)', () => {
     }
   });
 
+  it('Costing follows the report categories (SRS 4.12): breakdown is costing, variance is production', async () => {
+    await createUser('store', SYSTEM_ROLES.storeKeeper);
+    await createUser('boss', SYSTEM_ROLES.manager);
+    const store = (await loginAs('store')).token;
+    const boss = (await loginAs('boss')).token;
+    const today = new Date().toISOString().slice(0, 10);
+    const breakdown = `/api/v1/costing/breakdown?from=${today}&to=${today}`;
+    const variance = `/api/v1/costing/variance?from=${today}&to=${today}`;
+    const monthEnd = '/api/v1/costing/month-end';
+    const status = async (url: string, token: string) =>
+      (await api().get(url).set(bearer(token))).status;
+
+    for (const url of [breakdown, variance, monthEnd]) expect(await status(url, admin)).toBe(200);
+    // The Store keeper sees stock reports only: nothing in Costing.
+    for (const url of [breakdown, variance, monthEnd]) expect(await status(url, store)).toBe(403);
+    // The Manager sees production reports (variance) but not costing (breakdown, month end).
+    expect(await status(variance, boss)).toBe(200);
+    expect(await status(breakdown, boss)).toBe(403);
+    expect(await status(monthEnd, boss)).toBe(403);
+  });
+
+  it('a custom role sees a Costing tab when it holds that category’s module', async () => {
+    const made = await api()
+      .post('/api/v1/roles')
+      .set(bearer(admin))
+      .send({ name: 'Costing clerk', permissions: ['reports:view', 'dashboard:view'] });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    await api()
+      .post('/api/v1/users')
+      .set(bearer(admin))
+      .send({ name: 'Clerk', username: 'clerk', roleId: made.body.data.id, password: PASSWORD });
+    const { token } = await loginAs('clerk');
+    const today = new Date().toISOString().slice(0, 10);
+    const get = (url: string) => api().get(url).set(bearer(token));
+    expect((await get(`/api/v1/costing/breakdown?from=${today}&to=${today}`)).status).toBe(200);
+    expect((await get(`/api/v1/costing/variance?from=${today}&to=${today}`)).status).toBe(403);
+  });
+
   it('only the Admin manages users, roles and the audit log (SRS 4.12)', async () => {
     await createUser('boss', SYSTEM_ROLES.manager);
     const { token } = await loginAs('boss');
