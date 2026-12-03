@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes are on `main` (`cf06972`). The NFR-05 security review and its fixes are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: backups and a restore drill.
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: Playwright tests for AT-01…12.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,7 +21,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live: load test and security review done; backups, Playwright, deploy to go     | `cf06972` | 🔄 in progress |
+| 10    | Hardening and go-live: load test, security review, backups done; Playwright, deploy, UAT to go   | `950c943` | 🔄 in progress |
 
 **Checks:** `pnpm check` is green (26/26 tasks). Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
 
@@ -295,6 +295,24 @@ pnpm dev
   - "API keys encrypted at rest" applies once the real `SalesAdapter` stores the sales app's key. It must be encrypted then.
   - HTTPS ends at nginx in the production Compose file (next step). Set `TRUST_PROXY=true` and `NODE_ENV=production` there.
 
+### Phase 10 (in progress): Backups and restore drill (NFR-07)
+
+- **Operator guide: `Doc/BACKUP_RESTORE.md`.** Scripts are in `ops/backup/` (POSIX `sh`, run in the `postgres:16-alpine` image).
+- **Daily backup:** a `backup` compose service (profile `backup`) runs one backup a day at 02:00 Dhaka. It catches up after downtime, retries a failed run an hour later, and deletes backups older than 30 days only after a good one. Its health check fails when the last backup is more than 26 hours old.
+- **Proof of each backup:** besides the `.dump`, each backup writes a `.manifest` (each table's rows and a checksum of its rows) from the **same snapshot**, and a `.sha256`. A restore checks the checksum first, then recomputes the manifest, and fails on any difference.
+- **Commands:**
+  - `pnpm db:backup`
+  - `pnpm db:restore-drill`: restore the newest backup into a scratch database, verify it, log the result in `backups/drills.log`, drop the copy.
+  - `pnpm db:restore <file|latest> <db>`: refuses the live database without `ALLOW_LIVE=1`, and an existing one without `FORCE=1`.
+- **Drill results:**
+  - Dev database: backup 3 s, restore and verify 4 s.
+  - 12-month load database (1.1 million rows, 74 MB dump): backup 23 s while another session wrote every 20 ms; restore and verify 18 s, exact match.
+  - Refused as they should be: a damaged file, a manifest mismatch, the live database, an existing target without `FORCE=1`, a bad database name.
+  - A one-character change in one row was caught.
+  - Retention, start-up catch-up and the health check were tested.
+- **`docker-compose.yml` now pins `name: just_baked`**, so a worktree uses the same Postgres container and volume as the main checkout. `pnpm db:up` from a worktree no longer creates an empty database. An orphan volume from before, `log-review-416a2c_pgdata`, can be deleted by hand.
+- **Still to do at go-live:** copy `./backups` off the server every day (the client must say where), keep the production DB password out of the compose file, and run the drill on the production server.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -324,7 +342,7 @@ pnpm dev
 Scope (plan section 7):
 
 - ~~NFR-01/02 load test~~ done; see "Phase 10 (in progress): Load test" above.
-- Backups and a restore drill (NFR-07).
+- ~~Backups and a restore drill (NFR-07)~~ done; see "Phase 10 (in progress): Backups and restore drill" above.
 - ~~Security review (NFR-05)~~ done; see "Phase 10 (in progress): Security review" above.
 - Playwright tests for AT-01…12.
 - Production Docker Compose (api, worker, web, nginx, HTTPS).
@@ -334,6 +352,7 @@ Things to remember:
 
 - **Rerun the load test** after any change to the dashboard, reports, daily sheets or sales posting: `pnpm --filter @jb/api perf --reuse`.
 - **Sales app:** the real `SalesAdapter` still waits for the client's API docs. When it stores an API key, encrypt it at rest (NFR-05).
+- **Backups:** run `pnpm db:restore-drill` before go-live and monthly; decide with the client where the off-site copies go.
 - **Login rate limit** is in memory: if the API ever runs as more than one process, move it to Postgres or Redis.
 
 ## Phase 9 plan notes (done): Dashboard and reports
@@ -399,6 +418,7 @@ Things to remember:
 3. Logo (it can now be uploaded in Settings).
 4. Start date and go-live target.
 5. Hosting choice and domain.
+6. Where off-site backup copies go (another disk, cloud storage), for NFR-07.
 
 ## Known gaps to revisit
 

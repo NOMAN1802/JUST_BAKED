@@ -1,4 +1,7 @@
 # Local development services. Production compose (api + worker + web + nginx) comes in Phase 10.
+# A fixed project name, so every checkout and worktree uses the same database volume.
+name: just_baked
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -17,6 +20,34 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # NFR-07: daily backup kept 30 days (scripts in ops/backup, guide in Doc/BACKUP_RESTORE.md).
+  # Not started by `pnpm db:up`; one-off runs: `pnpm db:backup`, `pnpm db:restore-drill`.
+  # A long-running local scheduler: `docker compose --profile backup up -d backup`.
+  backup:
+    image: postgres:16-alpine
+    profiles: ['backup']
+    environment:
+      PGHOST: postgres
+      PGUSER: justbaked
+      PGPASSWORD: justbaked
+      PGDATABASE: ${BACKUP_DATABASE:-justbaked}
+      TZ: Asia/Dhaka
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: 30
+      BACKUP_AT: '02:00'
+    volumes:
+      - ./ops/backup:/ops:ro
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ['sh', '/ops/schedule.sh']
+    healthcheck:
+      test: ['CMD-SHELL', 'test -n "$$(find /backups -maxdepth 1 -name last-success -mmin -1560)"']
+      interval: 10m
+      timeout: 10s
+      start_period: 30m
 
 volumes:
   pgdata:

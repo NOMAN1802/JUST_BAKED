@@ -9,3 +9,5 @@ coverage/
 packages/db/src/generated/
 .DS_Store
 *.log
+# NFR-07 database backups (pnpm db:backup): copy them off this machine, never commit them
+backups/

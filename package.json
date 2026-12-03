@@ -17,7 +17,10 @@
     "db:up": "docker compose up -d postgres",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:seed": "pnpm --filter @jb/db db:seed"
+    "db:seed": "pnpm --filter @jb/db db:seed",
+    "db:backup": "docker compose run --rm --no-deps backup sh /ops/backup.sh",
+    "db:restore": "docker compose run --rm --no-deps backup sh /ops/restore.sh",
+    "db:restore-drill": "docker compose run --rm --no-deps backup sh /ops/drill.sh"
   },
   "devDependencies": {
     "prettier": "^3.7.2",
