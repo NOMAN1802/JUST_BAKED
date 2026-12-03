@@ -6,6 +6,7 @@ import {
 } from '@jb/contracts';
 import { D, dec, margin, type Dec } from '@jb/domain';
 import { daysAgo, isoDate, todayDhaka, toDate } from '../../lib/dates';
+import { Prisma } from '@jb/db';
 import { db } from '../../lib/prisma';
 import { getSetting } from '../../lib/settings';
 import type { AuthContext } from '../../types/express';
@@ -88,62 +89,77 @@ const cards = async (
 /** FR-DSH-01..04: the Admin dashboard for a period, filtered by branch, kitchen and section. */
 export const dashboard = async (raw: DashboardQuery, auth: AuthContext): Promise<DashboardDto> => {
   const q = dashboardQuerySchema.parse(raw);
-  const date = { gte: toDate(q.from), lte: toDate(q.to) };
-  const branch = q.branchId ? { branchId: q.branchId } : {};
   const kitchen = q.kitchenId ? { kitchenId: q.kitchenId } : {};
   const today = todayDhaka();
 
-  const [period, todayCards, matValue, finValue, lines, productions, sales, leftovers, breakdown] =
-    await Promise.all([
-      cards(q, q.from, q.to),
-      cards(q, today, today),
-      db().materialStock.aggregate({ _sum: { value: true } }),
-      db().finishedStock.aggregate({ _sum: { value: true } }),
-      db().purchaseLine.findMany({
-        where: { purchase: { status: 'approved', date, ...branch } },
-        include: {
-          purchase: { include: { supplier: true } },
-          material: { include: { category: true } },
-        },
-      }),
-      db().production.findMany({
-        where: {
-          status: 'approved',
-          date,
-          ...branch,
-          ...kitchen,
-          ...(q.sectionId ? { sectionId: q.sectionId } : {}),
-        },
-        include: { section: true },
-      }),
-      db().salesLine.findMany({
-        where: {
-          status: 'posted',
-          saleDate: date,
-          ...branch,
-          ...kitchen,
-          ...(q.sectionId ? { foodItem: { sectionId: q.sectionId } } : {}),
-        },
-        select: { saleDate: true, netAmount: true, cogs: true },
-      }),
-      db().leftover.findMany({
-        where: {
-          effect: { in: ['waste', 'staff_meal'] },
-          postedAt: { not: null },
-          date,
-          ...kitchen,
-          ...(q.sectionId ? { foodItem: { sectionId: q.sectionId } } : {}),
-        },
-        select: { date: true, effect: true, cost: true },
-      }),
-      costBreakdown({
-        from: q.from,
-        to: q.to,
-        groupBy: 'item',
-        kitchenId: q.kitchenId,
-        sectionId: q.sectionId,
-      }),
-    ]);
+  // NFR-01: the charts are summed per day and per label in Postgres, never row by row.
+  const opt = (col: string, v: string | undefined) =>
+    v ? Prisma.sql`AND ${Prisma.raw(col)} = ${v}::uuid` : Prisma.empty;
+  const range = (col: string) =>
+    Prisma.sql`${Prisma.raw(col)} BETWEEN ${q.from}::date AND ${q.to}::date`;
+  const purchaseWhere = Prisma.sql`pu.status = 'approved' AND ${range('pu.date')} ${opt('pu."branchId"', q.branchId)}`;
+  type Sum = { label: string; v: string | null };
+
+  const [
+    period,
+    todayCards,
+    matValue,
+    finValue,
+    byCategoryRows,
+    bySupplierRows,
+    productions,
+    sales,
+    leftovers,
+    breakdown,
+  ] = await Promise.all([
+    cards(q, q.from, q.to),
+    cards(q, today, today),
+    db().materialStock.aggregate({ _sum: { value: true } }),
+    db().finishedStock.aggregate({ _sum: { value: true } }),
+    db().$queryRaw<Sum[]>`
+      SELECT mc.name AS label, SUM(pl."lineValue" + pl."chargeShare")::text AS v
+      FROM purchase_lines pl
+      JOIN purchases pu ON pu.id = pl."purchaseId"
+      JOIN materials m ON m.id = pl."materialId"
+      JOIN material_categories mc ON mc.id = m."categoryId"
+      WHERE ${purchaseWhere}
+      GROUP BY 1`,
+    db().$queryRaw<Sum[]>`
+      SELECT su.name AS label, SUM(pl."lineValue" + pl."chargeShare")::text AS v
+      FROM purchase_lines pl
+      JOIN purchases pu ON pu.id = pl."purchaseId"
+      JOIN suppliers su ON su.id = pu."supplierId"
+      WHERE ${purchaseWhere}
+      GROUP BY 1`,
+    db().$queryRaw<{ day: string; section: string; v: string | null }[]>`
+      SELECT to_char(p.date, 'YYYY-MM-DD') AS day, sec.name AS section, SUM(p."totalCost")::text AS v
+      FROM productions p JOIN sections sec ON sec.id = p."sectionId"
+      WHERE p.status = 'approved' AND ${range('p.date')}
+        ${opt('p."branchId"', q.branchId)} ${opt('p."kitchenId"', q.kitchenId)}
+        ${opt('p."sectionId"', q.sectionId)}
+      GROUP BY 1, 2`,
+    db().$queryRaw<{ day: string; sales: string | null; cogs: string | null }[]>`
+      SELECT to_char(s."saleDate", 'YYYY-MM-DD') AS day,
+        SUM(s."netAmount")::text AS sales, SUM(s.cogs)::text AS cogs
+      FROM sales_lines s JOIN food_items f ON f.id = s."foodItemId"
+      WHERE s.status = 'posted' AND ${range('s."saleDate"')}
+        ${opt('s."branchId"', q.branchId)} ${opt('s."kitchenId"', q.kitchenId)}
+        ${opt('f."sectionId"', q.sectionId)}
+      GROUP BY 1`,
+    db().$queryRaw<{ day: string; effect: string; v: string | null }[]>`
+      SELECT to_char(o.date, 'YYYY-MM-DD') AS day, o.effect, SUM(o.cost)::text AS v
+      FROM leftovers o JOIN food_items f ON f.id = o."foodItemId"
+      WHERE o.effect IN ('waste', 'staff_meal') AND o."postedAt" IS NOT NULL AND ${range('o.date')}
+        ${opt('o."kitchenId"', q.kitchenId)} ${opt('f."sectionId"', q.sectionId)}
+      GROUP BY 1, 2`,
+    costBreakdown({
+      from: q.from,
+      to: q.to,
+      groupBy: 'item',
+      kitchenId: q.kitchenId,
+      sectionId: q.sectionId,
+    }),
+  ]);
 
   // Daily series (FR-DSH-03): every day of the period, so gaps show as zero.
   const days: string[] = [];
@@ -158,23 +174,24 @@ export const dashboard = async (raw: DashboardQuery, auth: AuthContext): Promise
   const costBy = new Map<string, Dec>();
   const wasteBy = new Map<string, Dec>();
   const mealBy = new Map<string, Dec>();
-  for (const s of sales) {
-    add(salesBy, isoDate(s.saleDate), s.netAmount);
-    add(cogsBy, isoDate(s.saleDate), s.cogs);
-  }
-  for (const p of productions) add(costBy, isoDate(p.date), p.totalCost);
-  for (const l of leftovers) add(l.effect === 'waste' ? wasteBy : mealBy, isoDate(l.date), l.cost);
-  const zero = new D(0);
-
-  const byCategory = new Map<string, Dec>();
-  const bySupplier = new Map<string, Dec>();
-  for (const l of lines) {
-    const v = dec(l.lineValue.toFixed()).plus(l.chargeShare.toFixed());
-    add(byCategory, l.material.category.name, v);
-    add(bySupplier, l.purchase.supplier.name, v);
-  }
   const bySection = new Map<string, Dec>();
-  for (const p of productions) add(bySection, p.section.name, p.totalCost);
+  for (const s of sales) {
+    add(salesBy, s.day, s.sales);
+    add(cogsBy, s.day, s.cogs);
+  }
+  for (const p of productions) {
+    add(costBy, p.day, p.v);
+    add(bySection, p.section, p.v);
+  }
+  for (const l of leftovers) add(l.effect === 'waste' ? wasteBy : mealBy, l.day, l.v);
+  const zero = new D(0);
+  const toMap = (rows: Sum[]) => {
+    const map = new Map<string, Dec>();
+    for (const r of rows) add(map, r.label, r.v);
+    return map;
+  };
+  const byCategory = toMap(byCategoryRows);
+  const bySupplier = toMap(bySupplierRows);
 
   const withSales = breakdown.rows
     .filter((r) => r.margin !== null)

@@ -23,6 +23,7 @@ import {
   type SalesSyncStatusDto,
   type UnmappedItemDto,
 } from '@jb/contracts';
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@jb/db';
 import {
   D,
@@ -47,7 +48,7 @@ import type { AuthContext } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { notifyRoles } from '../notifications/notify';
 import { foodItemRef } from '../recipes/recipes.service';
-import { consumeFinished, receiveFinished } from '../stock/finished.service';
+import { consumeFinishedMany, receiveFinished } from '../stock/finished.service';
 import { getSalesAdapter, type ExternalSaleLine } from './sales.adapter';
 
 const LONG = { timeout: 300_000, maxWait: 20_000 };
@@ -239,54 +240,88 @@ interface PostableLine {
   receiptNo: string | null;
 }
 
+interface Posted {
+  cogs: string;
+  shortageQty: string | null;
+}
+
 /**
- * FR-SAL-07/08, BR-09: a sale takes finished stock FIFO and records COGS at that cost. A shortage
- * is imported and flagged, priced at the latest cost; stock never goes below zero. A return puts
- * the quantity back as a new lot at the latest cost. Returns true when a shortage was flagged.
+ * FR-SAL-07/08, BR-09: one item's sale lines, in file order. A sale takes finished stock FIFO and
+ * records COGS at that cost. A shortage is imported and flagged, priced at the latest cost; stock
+ * never goes below zero. A return puts the quantity back as a new lot at the latest cost, at its
+ * place in the file. Consecutive sales are taken in one go (NFR-01: 5,000 rows under 60 s).
  */
-const postLine = async (tx: Db, line: PostableLine, ref: string, userId: string | null) => {
-  const qty = dec(line.qty);
-  const m = {
-    foodItemId: line.foodItemId,
-    storeId: line.storeId,
-    branchId: line.branchId,
-    txnType: 'sale' as const,
-    txnId: line.id,
-    txnRef: line.receiptNo ? `${ref} · ${line.receiptNo}` : ref,
-    txnDate: line.saleDate,
-    userId,
+const postItemLines = async <L extends PostableLine>(
+  tx: Db,
+  foodItemId: string,
+  lines: readonly L[],
+  ref: (l: L) => string,
+  userId: string | null,
+) => {
+  const posted = new Map<string, Posted>();
+  if (!lines.length) return posted;
+  const { storeId, branchId } = lines[0]!;
+  const base = { foodItemId, storeId, branchId, txnType: 'sale' as const, userId };
+  let sales: L[] = [];
+  const takeSales = async () => {
+    if (!sales.length) return;
+    const taken = await consumeFinishedMany(
+      tx,
+      base,
+      sales.map((l) => ({ txnId: l.id, txnRef: ref(l), txnDate: l.saleDate, qty: l.qty })),
+      { allowShortage: true },
+    );
+    const short = taken.some((t) => t.shortageQty.gt(0));
+    const cost = short ? await latestCost(tx, foodItemId) : new D(0);
+    sales.forEach((l, i) => {
+      const t = taken[i]!;
+      const shortage = t.shortageQty;
+      posted.set(l.id, {
+        cogs: (shortage.gt(0) ? t.totalCost.plus(shortage.times(cost)) : t.totalCost).toFixed(2),
+        shortageQty: shortage.gt(0) ? shortage.toFixed(3) : null,
+      });
+    });
+    sales = [];
   };
-  let cogs: Dec;
-  let shortage = new D(0);
-  if (qty.gt(0)) {
-    const taken = await consumeFinished(tx, { ...m, qty: qty.toFixed(), allowShortage: true });
-    shortage = taken.shortageQty;
-    cogs = shortage.gt(0)
-      ? taken.totalCost.plus(shortage.times(await latestCost(tx, line.foodItemId)))
-      : taken.totalCost;
-  } else {
-    const cost = await latestCost(tx, line.foodItemId);
+  for (const l of lines) {
+    const qty = dec(l.qty);
+    if (qty.gt(0)) {
+      sales.push(l);
+      continue;
+    }
+    await takeSales();
+    const cost = await latestCost(tx, foodItemId);
     await receiveFinished(tx, {
-      ...m,
+      ...base,
+      txnId: l.id,
+      txnRef: ref(l),
+      txnDate: l.saleDate,
       qty: qty.abs().toFixed(),
       unitCost: cost,
-      kitchenId: line.kitchenId,
+      kitchenId: l.kitchenId,
       productionId: null,
       source: 'return',
     });
-    cogs = qty.times(cost);
+    posted.set(l.id, { cogs: qty.times(cost).toFixed(2), shortageQty: null });
   }
-  await tx.salesLine.update({
-    where: { id: line.id },
-    data: {
-      status: 'posted',
-      postedAt: new Date(),
-      cogs: cogs.toFixed(2),
-      shortageQty: shortage.gt(0) ? shortage.toFixed(3) : null,
-    },
-  });
-  return shortage.gt(0);
+  await takeSales();
+  return posted;
 };
+
+/** Lines grouped by food item, keeping their order. */
+const byItem = <T extends { foodItemId: string | null }>(lines: readonly T[]) => {
+  const map = new Map<string, (T & { foodItemId: string })[]>();
+  for (const l of lines)
+    if (l.foodItemId) {
+      const list = map.get(l.foodItemId) ?? [];
+      list.push(l as T & { foodItemId: string });
+      map.set(l.foodItemId, list);
+    }
+  return map;
+};
+
+const txnRef = (runNumber: string) => (l: { receiptNo: string | null }) =>
+  l.receiptNo ? `${runNumber} · ${l.receiptNo}` : runNumber;
 
 interface NewLine {
   dedupKey: string;
@@ -347,47 +382,68 @@ const saveLines = async (
     tx,
     fresh.filter((l) => !l.foodItemId).map((l) => itemMappingKey(l.itemCode, l.itemName)),
   );
-  let imported = 0;
-  let pending = 0;
-  let shortages = 0;
-  for (const l of fresh) {
+  const prepared = fresh.map((l) => {
     const mappingKey = itemMappingKey(l.itemCode, l.itemName);
-    const foodItemId = l.foodItemId ?? items.get(mappingKey)?.id ?? null;
-    const created = await tx.salesLine.create({
-      data: {
-        runId: run.id,
-        dedupKey: l.dedupKey,
-        source: l.source,
-        externalSaleId: l.externalSaleId,
-        lineNo: l.lineNo,
-        receiptNo: l.receiptNo,
-        saleDate: toDate(l.saleDate),
-        saleTime: l.saleTime,
-        branchId: store.branchId,
-        storeId: store.id,
-        kitchenId: kitchen.id,
-        outlet: l.outlet,
-        itemCode: l.itemCode,
-        itemName: l.itemName,
-        mappingKey,
-        foodItemId,
-        qty: l.qty,
-        unitPrice: l.unitPrice,
-        discount: l.discount,
-        netAmount: l.netAmount,
-        status: 'pending_mapping',
-      },
+    return {
+      ...l,
+      id: randomUUID(),
+      mappingKey,
+      foodItemId: l.foodItemId ?? items.get(mappingKey)?.id ?? null,
+      saleDate: toDate(l.saleDate),
+      storeId: store.id,
+      branchId: store.branchId,
+      kitchenId: kitchen.id,
+    };
+  });
+  // Post mapped lines item by item (items do not share stock), then write every line at once.
+  const posted = new Map<string, Posted>();
+  for (const [foodItemId, lines] of byItem(prepared))
+    for (const [id, p] of await postItemLines(
+      tx,
+      foodItemId,
+      lines,
+      txnRef(run.number),
+      auth?.userId ?? null,
+    ))
+      posted.set(id, p);
+  const now = new Date();
+  for (let i = 0; i < prepared.length; i += 1000)
+    await tx.salesLine.createMany({
+      data: prepared.slice(i, i + 1000).map((l, j) => {
+        const p = posted.get(l.id);
+        return {
+          id: l.id,
+          // One millisecond apart, so the run's line list keeps the file's order.
+          createdAt: new Date(now.getTime() + i + j),
+          runId: run.id,
+          dedupKey: l.dedupKey,
+          source: l.source,
+          externalSaleId: l.externalSaleId,
+          lineNo: l.lineNo,
+          receiptNo: l.receiptNo,
+          saleDate: l.saleDate,
+          saleTime: l.saleTime,
+          branchId: l.branchId,
+          storeId: l.storeId,
+          kitchenId: l.kitchenId,
+          outlet: l.outlet,
+          itemCode: l.itemCode,
+          itemName: l.itemName,
+          mappingKey: l.mappingKey,
+          foodItemId: l.foodItemId,
+          qty: l.qty,
+          unitPrice: l.unitPrice,
+          discount: l.discount,
+          netAmount: l.netAmount,
+          ...(p
+            ? { status: 'posted', postedAt: now, cogs: p.cogs, shortageQty: p.shortageQty }
+            : { status: 'pending_mapping' }),
+        };
+      }),
     });
-    if (!foodItemId) {
-      pending++;
-      continue;
-    }
-    imported++;
-    if (
-      await postLine(tx, { ...created, foodItemId, qty: l.qty }, run.number, auth?.userId ?? null)
-    )
-      shortages++;
-  }
+  const imported = posted.size;
+  const pending = prepared.length - imported;
+  const shortages = [...posted.values()].filter((p) => p.shortageQty).length;
   return { skipped, imported, pending, shortages };
 };
 
@@ -729,18 +785,24 @@ export const createMapping = async (raw: ItemMappingInput, auth: AuthContext, me
       include: { run: true },
       orderBy: [{ saleDate: 'asc' }, { createdAt: 'asc' }],
     });
+    const posted = await postItemLines(
+      tx,
+      item.id,
+      waiting.map((l) => ({ ...l, foodItemId: item.id, qty: l.qty.toFixed() })),
+      (l) => txnRef(l.run.number)(l),
+      auth.userId,
+    );
     const perRun = new Map<string, { imported: number; shortages: number }>();
+    const now = new Date();
     for (const l of waiting) {
-      await tx.salesLine.update({ where: { id: l.id }, data: { foodItemId: item.id } });
-      const short = await postLine(
-        tx,
-        { ...l, foodItemId: item.id, qty: l.qty.toFixed() },
-        l.run.number,
-        auth.userId,
-      );
+      const p = posted.get(l.id)!;
+      await tx.salesLine.update({
+        where: { id: l.id },
+        data: { foodItemId: item.id, status: 'posted', postedAt: now, ...p },
+      });
       const c = perRun.get(l.runId) ?? { imported: 0, shortages: 0 };
       c.imported++;
-      if (short) c.shortages++;
+      if (p.shortageQty) c.shortages++;
       perRun.set(l.runId, c);
     }
     for (const [runId, c] of perRun)

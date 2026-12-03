@@ -12,13 +12,12 @@ import {
   type VarianceQuery,
   type VarianceRow,
 } from '@jb/contracts';
-import type { Prisma } from '@jb/db';
+import { Prisma } from '@jb/db';
 import {
   D,
   dec,
   margin,
   monthHasEnded,
-  monthOf,
   monthRange,
   previousMonth,
   spreadMonthly,
@@ -216,148 +215,185 @@ const spreadRates = async (c: Db, months: string[]) => {
   return { spreads, rate };
 };
 
+type Num = string | null;
+const raw = Prisma.raw;
+const n = (v: Num) => new D(v ?? 0);
+
 /**
  * FR-CST-04 / PRD Part D: purchase price and charges of the materials used, production cost in
  * parts, monthly costs (spread or estimated), output, unit cost, and waste — grouped by item,
  * section, kitchen, day or month. Sales and margin come from imported sales (Phase 8).
+ *
+ * NFR-01: Postgres adds up each part per group (numeric sums are exact); only the labels and the
+ * monthly estimate are worked out here, so 12 months of data never loads row by row.
  */
-export const costBreakdown = async (raw: CostBreakdownQuery): Promise<CostBreakdownDto> => {
-  const q = costBreakdownQuerySchema.parse(raw);
-  const range = { gte: toDate(q.from), lte: toDate(q.to) };
-  const productions = await db().production.findMany({
-    where: {
-      status: 'approved',
-      date: range,
-      ...(q.foodItemId ? { foodItemId: q.foodItemId } : {}),
-      ...(q.sectionId ? { sectionId: q.sectionId } : {}),
-      ...(q.kitchenId ? { kitchenId: q.kitchenId } : {}),
-    },
-    include: {
-      foodItem: { include: { unit: true } },
-      kitchen: true,
-      section: true,
-      extraCosts: true,
-      lines: {
-        include: { lotUses: { include: { stockLot: { include: { purchaseLine: true } } } } },
-      },
-    },
-  });
-  const leftovers = await db().leftover.findMany({
-    where: {
-      effect: { in: ['waste', 'staff_meal'] },
-      postedAt: { not: null },
-      date: range,
-      ...(q.foodItemId ? { foodItemId: q.foodItemId } : {}),
-      ...(q.sectionId ? { foodItem: { sectionId: q.sectionId } } : {}),
-      ...(q.kitchenId ? { kitchenId: q.kitchenId } : {}),
-    },
-    include: { foodItem: { include: { unit: true, section: true } }, kitchen: true },
-  });
+export const costBreakdown = async (rawQuery: CostBreakdownQuery): Promise<CostBreakdownDto> => {
+  const q = costBreakdownQuerySchema.parse(rawQuery);
+
+  /** The group key of a row, from its item, section, kitchen and date columns. */
+  const keyOf = (item: string, section: string, kitchen: string, date: string) => {
+    switch (q.groupBy) {
+      case 'item':
+        return raw(`${item}::text`);
+      case 'section':
+        return raw(`${section}::text`);
+      case 'kitchen':
+        return raw(`COALESCE(${kitchen}::text, 'none')`);
+      case 'day':
+        return raw(`to_char(${date}, 'YYYY-MM-DD')`);
+      default:
+        return raw(`to_char(${date}, 'YYYY-MM')`);
+    }
+  };
+  /** Date range and the optional item, section and kitchen filters. */
+  const where = (item: string, section: string, kitchen: string, date: string) => Prisma.sql`
+    ${raw(date)} BETWEEN ${q.from}::date AND ${q.to}::date
+    ${q.foodItemId ? Prisma.sql`AND ${raw(item)} = ${q.foodItemId}::uuid` : Prisma.empty}
+    ${q.sectionId ? Prisma.sql`AND ${raw(section)} = ${q.sectionId}::uuid` : Prisma.empty}
+    ${q.kitchenId ? Prisma.sql`AND ${raw(kitchen)} = ${q.kitchenId}::uuid` : Prisma.empty}`;
+  const P = ['p."foodItemId"', 'p."sectionId"', 'p."kitchenId"', 'p.date'] as const;
+  const pKey = keyOf(...P);
+  const pWhere = Prisma.sql`p.status = 'approved' AND ${where(...P)}`;
+  const S = ['s."foodItemId"', 'f."sectionId"', 's."kitchenId"', 's."saleDate"'] as const;
+  const L = ['o."foodItemId"', 'f."sectionId"', 'o."kitchenId"', 'o.date'] as const;
+
+  const [prod, uses, spreadShares, sales, leftovers, types] = await Promise.all([
+    // Monthly estimates need month and section, so productions are split by both as well.
+    db().$queryRaw<
+      {
+        gkey: string;
+        month: string;
+        sectionId: string;
+        productions: number;
+        provisional: number;
+        output: Num;
+        materialCost: Num;
+        preparedItemCost: Num;
+        oilCost: Num;
+        extraCost: Num;
+        totalCost: Num;
+      }[]
+    >`
+      SELECT ${pKey} AS gkey, to_char(p.date, 'YYYY-MM') AS month, p."sectionId"::text AS "sectionId",
+        COUNT(*)::int AS productions,
+        (COUNT(*) FILTER (WHERE p."costStatus" = 'provisional'))::int AS provisional,
+        SUM(p."actualOutput")::text AS output,
+        SUM(p."materialCost")::text AS "materialCost",
+        SUM(p."preparedItemCost")::text AS "preparedItemCost",
+        SUM(p."oilCost")::text AS "oilCost",
+        SUM(p."extraCost")::text AS "extraCost",
+        SUM(p."totalCost")::text AS "totalCost"
+      FROM productions p WHERE ${pWhere}
+      GROUP BY 1, 2, 3`,
+    // Purchase price (the purchase line's base price) against landed cost, from the lots used.
+    db().$queryRaw<{ gkey: string; landed: Num; price: Num }[]>`
+      SELECT ${pKey} AS gkey,
+        SUM(u.qty * u."unitCost")::text AS landed,
+        SUM(u.qty * COALESCE(pl."basePrice", u."unitCost"))::text AS price
+      FROM production_lot_uses u
+      JOIN production_lines l ON l.id = u."productionLineId"
+      JOIN productions p ON p.id = l."productionId"
+      JOIN stock_lots sl ON sl.id = u."stockLotId"
+      LEFT JOIN purchase_lines pl ON pl.id = sl."purchaseLineId"
+      WHERE ${pWhere}
+      GROUP BY 1`,
+    db().$queryRaw<{ gkey: string; monthly: Num }[]>`
+      SELECT ${pKey} AS gkey, SUM(x.amount)::text AS monthly
+      FROM production_extra_costs x JOIN productions p ON p.id = x."productionId"
+      WHERE x.method = 'monthly_spread' AND ${pWhere}
+      GROUP BY 1`,
+    // Step 6 (BR-09/10): imported sales and their cost of goods sold, FIFO from finished lots.
+    db().$queryRaw<{ gkey: string; sales: Num; cogs: Num; lines: number }[]>`
+      SELECT ${keyOf(...S)} AS gkey, SUM(s."netAmount")::text AS sales,
+        SUM(s.cogs)::text AS cogs, COUNT(*)::int AS lines
+      FROM sales_lines s JOIN food_items f ON f.id = s."foodItemId"
+      WHERE s.status = 'posted' AND ${where(...S)}
+      GROUP BY 1`,
+    db().$queryRaw<{ gkey: string; waste: Num; meal: Num }[]>`
+      SELECT ${keyOf(...L)} AS gkey,
+        (SUM(o.cost) FILTER (WHERE o.effect = 'waste'))::text AS waste,
+        (SUM(o.cost) FILTER (WHERE o.effect = 'staff_meal'))::text AS meal
+      FROM leftovers o JOIN food_items f ON f.id = o."foodItemId"
+      WHERE o.effect IN ('waste', 'staff_meal') AND o."postedAt" IS NOT NULL AND ${where(...L)}
+      GROUP BY 1`,
+    monthlyTypes(db()),
+  ]);
 
   // FR-CST-03: months in range that are not spread yet get an estimate at the previous month's rate.
-  const types = await monthlyTypes(db());
-  const months = [...new Set(productions.map((p) => monthOf(p.date)))];
+  const months = [...new Set(prod.map((p) => p.month))];
   const { spreads, rate } = await spreadRates(db(), [...months, ...months.map(previousMonth)]);
   const spreadDone = new Set(spreads.map((s) => `${s.month}:${s.extraCostTypeId}`));
 
-  const keyOf = (r: {
-    foodItem: { id: string; name: string; unit: { symbol: string } };
-    section: { id: string; name: string };
-    kitchen: { id: string; name: string };
-    date: Date;
-  }) => {
-    switch (q.groupBy) {
-      case 'item':
-        return { key: r.foodItem.id, label: r.foodItem.name, unit: r.foodItem.unit.symbol };
-      case 'section':
-        return { key: r.section.id, label: r.section.name, unit: null };
-      case 'kitchen':
-        return { key: r.kitchen.id, label: r.kitchen.name, unit: null };
-      case 'day':
-        return { key: isoDate(r.date), label: isoDate(r.date), unit: null };
-      default:
-        return { key: monthOf(r.date), label: monthOf(r.date), unit: null };
-    }
-  };
-
-  const groups = new Map<string, { label: string; unit: string | null; acc: Acc }>();
-  const accFor = (k: { key: string; label: string; unit: string | null }) => {
-    let g = groups.get(k.key);
-    if (!g) groups.set(k.key, (g = { label: k.label, unit: k.unit, acc: zero() }));
-    return g.acc;
+  const groups = new Map<string, Acc>();
+  const accFor = (key: string) => {
+    let a = groups.get(key);
+    if (!a) groups.set(key, (a = zero()));
+    return a;
   };
   const total = zero();
+  const both = (key: string, fn: (a: Acc) => void) => {
+    fn(accFor(key));
+    fn(total);
+  };
 
-  for (const p of productions) {
-    const a = accFor(keyOf(p));
-    let price = new D(0);
-    let landed = new D(0);
-    for (const l of p.lines)
-      for (const u of l.lotUses) {
-        if (!u.stockLot) continue;
-        const qty = dec(u.qty.toFixed());
-        landed = landed.plus(qty.times(u.unitCost.toFixed()));
-        price = price.plus(
-          qty.times(u.stockLot.purchaseLine?.basePrice.toFixed() ?? u.unitCost.toFixed()),
-        );
-      }
-    const monthly = p.extraCosts
-      .filter((x) => x.method === 'monthly_spread')
-      .reduce((s, x) => s.plus(x.amount?.toFixed() ?? '0'), new D(0));
-    const m = monthOf(p.date);
+  for (const p of prod) {
     let estimate = new D(0);
     for (const t of types) {
       const applies =
         t.sections.length === 0 || t.sections.some((x) => x.sectionId === p.sectionId);
-      if (!applies || spreadDone.has(`${m}:${t.id}`)) continue;
-      const r = rate.get(`${previousMonth(m)}:${t.id}`);
-      if (r) estimate = estimate.plus(r.times(p.materialCost.toFixed()));
+      if (!applies || spreadDone.has(`${p.month}:${t.id}`)) continue;
+      const r = rate.get(`${previousMonth(p.month)}:${t.id}`);
+      if (r) estimate = estimate.plus(r.times(n(p.materialCost)));
     }
-    for (const acc of [a, total]) {
-      acc.productions += 1;
-      if (p.costStatus === 'provisional') acc.provisional += 1;
-      acc.output = acc.output.plus(p.actualOutput?.toFixed() ?? '0');
-      acc.purchasePrice = acc.purchasePrice.plus(price);
-      acc.purchaseCharges = acc.purchaseCharges.plus(landed.minus(price));
-      acc.materialCost = acc.materialCost.plus(p.materialCost.toFixed());
-      acc.preparedItemCost = acc.preparedItemCost.plus(p.preparedItemCost.toFixed());
-      acc.oilCost = acc.oilCost.plus(p.oilCost.toFixed());
-      acc.extraCost = acc.extraCost.plus(p.extraCost.toFixed());
-      acc.monthlyCost = acc.monthlyCost.plus(monthly);
-      acc.monthlyEstimate = acc.monthlyEstimate.plus(estimate);
-      acc.totalCost = acc.totalCost.plus(p.totalCost.toFixed());
-    }
+    both(p.gkey, (a) => {
+      a.productions += p.productions;
+      a.provisional += p.provisional;
+      a.output = a.output.plus(n(p.output));
+      a.materialCost = a.materialCost.plus(n(p.materialCost));
+      a.preparedItemCost = a.preparedItemCost.plus(n(p.preparedItemCost));
+      a.oilCost = a.oilCost.plus(n(p.oilCost));
+      a.extraCost = a.extraCost.plus(n(p.extraCost));
+      a.monthlyEstimate = a.monthlyEstimate.plus(estimate);
+      a.totalCost = a.totalCost.plus(n(p.totalCost));
+    });
   }
-  // Step 6 (BR-09/10): imported sales and their cost of goods sold, FIFO from finished lots.
-  const sales = await db().salesLine.findMany({
-    where: {
-      status: 'posted',
-      saleDate: range,
-      ...(q.foodItemId ? { foodItemId: q.foodItemId } : {}),
-      ...(q.sectionId ? { foodItem: { sectionId: q.sectionId } } : {}),
-      ...(q.kitchenId ? { kitchenId: q.kitchenId } : {}),
-    },
-    include: { foodItem: { include: { unit: true, section: true } } },
-  });
-  const kitchens = new Map((await db().kitchen.findMany()).map((k) => [k.id, k]));
-  for (const sl of sales) {
-    const kitchen = kitchens.get(sl.kitchenId ?? '') ?? { id: 'none', name: 'No kitchen' };
-    const a = accFor(
-      keyOf({ foodItem: sl.foodItem!, section: sl.foodItem!.section, kitchen, date: sl.saleDate }),
-    );
-    for (const acc of [a, total]) {
-      acc.sales = acc.sales.plus(sl.netAmount.toFixed());
-      acc.cogs = acc.cogs.plus(sl.cogs?.toFixed() ?? '0');
-      acc.salesLines += 1;
-    }
-  }
+  for (const u of uses)
+    both(u.gkey, (a) => {
+      a.purchasePrice = a.purchasePrice.plus(n(u.price));
+      a.purchaseCharges = a.purchaseCharges.plus(n(u.landed).minus(n(u.price)));
+    });
+  for (const x of spreadShares)
+    both(x.gkey, (a) => (a.monthlyCost = a.monthlyCost.plus(n(x.monthly))));
+  for (const s of sales)
+    both(s.gkey, (a) => {
+      a.sales = a.sales.plus(n(s.sales));
+      a.cogs = a.cogs.plus(n(s.cogs));
+      a.salesLines += s.lines;
+    });
+  for (const l of leftovers)
+    both(l.gkey, (a) => {
+      a.wasteCost = a.wasteCost.plus(n(l.waste));
+      a.staffMealCost = a.staffMealCost.plus(n(l.meal));
+    });
 
-  for (const l of leftovers) {
-    const a = accFor(keyOf({ ...l, section: l.foodItem.section }));
-    for (const acc of [a, total]) {
-      if (l.effect === 'waste') acc.wasteCost = acc.wasteCost.plus(l.cost.toFixed());
-      else acc.staffMealCost = acc.staffMealCost.plus(l.cost.toFixed());
-    }
+  // Labels for the groups found.
+  const keys = [...groups.keys()];
+  const labels = new Map<string, { label: string; unit: string | null }>();
+  if (q.groupBy === 'item')
+    for (const f of await db().foodItem.findMany({
+      where: { id: { in: keys } },
+      include: { unit: true },
+    }))
+      labels.set(f.id, { label: f.name, unit: f.unit.symbol });
+  else if (q.groupBy === 'section')
+    for (const s of await db().section.findMany({ where: { id: { in: keys } } }))
+      labels.set(s.id, { label: s.name, unit: null });
+  else if (q.groupBy === 'kitchen') {
+    labels.set('none', { label: 'No kitchen', unit: null });
+    for (const k of await db().kitchen.findMany({
+      where: { id: { in: keys.filter((k) => k !== 'none') } },
+    }))
+      labels.set(k.id, { label: k.name, unit: null });
   }
 
   const salesPart = (acc: Acc) => {
@@ -387,17 +423,20 @@ export const costBreakdown = async (raw: CostBreakdownQuery): Promise<CostBreakd
     ...salesPart(acc),
   });
   const rows: CostBreakdownRow[] = [...groups.entries()]
-    .map(([key, g]) => ({
-      key,
-      label: g.label,
-      unit: g.unit,
-      output: q.groupBy === 'item' ? g.acc.output.toFixed() : null,
-      unitCost:
-        q.groupBy === 'item' && g.acc.output.gt(0)
-          ? g.acc.totalCost.dividedBy(g.acc.output).toDecimalPlaces(4).toFixed()
-          : null,
-      ...common(g.acc),
-    }))
+    .map(([key, acc]) => {
+      const l = labels.get(key) ?? { label: key, unit: null };
+      return {
+        key,
+        label: l.label,
+        unit: l.unit,
+        output: q.groupBy === 'item' ? acc.output.toFixed() : null,
+        unitCost:
+          q.groupBy === 'item' && acc.output.gt(0)
+            ? acc.totalCost.dividedBy(acc.output).toDecimalPlaces(4).toFixed()
+            : null,
+        ...common(acc),
+      };
+    })
     .sort((x, y) =>
       q.groupBy === 'day' || q.groupBy === 'month'
         ? x.key.localeCompare(y.key)
@@ -415,7 +454,21 @@ export const costVariance = async (raw: VarianceQuery): Promise<VarianceRow[]> =
       date: { gte: toDate(q.from), lte: toDate(q.to) },
       ...(q.foodItemId ? { foodItemId: q.foodItemId } : {}),
     },
-    include: { foodItem: { include: { unit: true } }, kitchen: true },
+    // NFR-01: only the columns the list shows; a year is thousands of productions.
+    select: {
+      id: true,
+      number: true,
+      date: true,
+      estimatedCost: true,
+      totalCost: true,
+      plannedOutput: true,
+      actualOutput: true,
+      costStatus: true,
+      foodItem: {
+        select: { id: true, code: true, name: true, unit: { select: { symbol: true } } },
+      },
+      kitchen: { select: { name: true } },
+    },
   });
   return rows
     .map((p) => {

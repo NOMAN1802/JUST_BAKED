@@ -152,31 +152,49 @@ export const dailySheet = async (date: string, auth: AuthContext): Promise<Daily
     throw AppError.badRequest('Use a date like 2026-12-01', 'BAD_DATE');
   const store = await resolveStore(db(), auth);
   const d = toDate(date);
+  // Opening and closing come from current stock (exact, kept under the row lock) less what is
+  // dated on or after the day, so only recent ledger rows are read (NFR-01/02) and back-dated
+  // entries still count on their own date (BR-15).
   const rows = await db().$queryRaw<Record<string, string>[]>`
-    SELECT m.id, m.code, m.name, u.symbol,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" < ${d}), 0)::text AS open_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" < ${d}), 0)::text AS open_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" IN ('purchase', 'reversal')), 0)::text AS pur_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" IN ('purchase', 'reversal')), 0)::text AS pur_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'production_use'), 0)::text AS prd_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'production_use'), 0)::text AS prd_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'oil_batch_issue'), 0)::text AS oil_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'oil_batch_issue'), 0)::text AS oil_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'return'), 0)::text AS ret_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'return'), 0)::text AS ret_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'damage'), 0)::text AS dmg_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'damage'), 0)::text AS dmg_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" IN ('adjustment', 'opening')), 0)::text AS adj_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" IN ('adjustment', 'opening')), 0)::text AS adj_v,
-      COALESCE(SUM(l."qtyChange"), 0)::text AS close_q,
-      COALESCE(SUM(l."valueChange"), 0)::text AS close_v,
-      COUNT(l.id)::int AS n
-    FROM materials m
-    JOIN units u ON u.id = m."baseUnitId"
-    LEFT JOIN stock_ledger l ON l."materialId" = m.id AND l."storeId" = ${store.id}::uuid AND l."txnDate" <= ${d}
-    GROUP BY m.id, m.code, m.name, u.symbol, m.active
-    HAVING m.active OR COUNT(l.id) > 0
-    ORDER BY m.code`;
+    WITH mv AS (
+      SELECT l."materialId" AS id,
+        SUM(l."qtyChange") AS from_q, SUM(l."valueChange") AS from_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" > ${d}), 0) AS after_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" > ${d}), 0) AS after_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('purchase', 'reversal'))), 0) AS pur_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('purchase', 'reversal'))), 0) AS pur_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'production_use')), 0) AS prd_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'production_use')), 0) AS prd_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'oil_batch_issue')), 0) AS oil_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'oil_batch_issue')), 0) AS oil_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'return')), 0) AS ret_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'return')), 0) AS ret_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'damage')), 0) AS dmg_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'damage')), 0) AS dmg_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('adjustment', 'opening'))), 0) AS adj_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('adjustment', 'opening'))), 0) AS adj_v
+      FROM stock_ledger l
+      WHERE l."storeId" = ${store.id}::uuid AND l."txnDate" >= ${d}
+      GROUP BY 1)
+    SELECT x.id, x.code, x.name, u.symbol,
+      (COALESCE(st.qty, 0) - COALESCE(mv.from_q, 0))::text AS open_q,
+      (COALESCE(st.value, 0) - COALESCE(mv.from_v, 0))::text AS open_v,
+      COALESCE(mv.pur_q, 0)::text AS pur_q, COALESCE(mv.pur_v, 0)::text AS pur_v,
+      COALESCE(mv.prd_q, 0)::text AS prd_q, COALESCE(mv.prd_v, 0)::text AS prd_v,
+      COALESCE(mv.oil_q, 0)::text AS oil_q, COALESCE(mv.oil_v, 0)::text AS oil_v,
+      COALESCE(mv.ret_q, 0)::text AS ret_q, COALESCE(mv.ret_v, 0)::text AS ret_v,
+      COALESCE(mv.dmg_q, 0)::text AS dmg_q, COALESCE(mv.dmg_v, 0)::text AS dmg_v,
+      COALESCE(mv.adj_q, 0)::text AS adj_q, COALESCE(mv.adj_v, 0)::text AS adj_v,
+      (COALESCE(st.qty, 0) - COALESCE(mv.after_q, 0))::text AS close_q,
+      (COALESCE(st.value, 0) - COALESCE(mv.after_v, 0))::text AS close_v
+    FROM materials x
+    JOIN units u ON u.id = x."baseUnitId"
+    LEFT JOIN material_stocks st ON st."materialId" = x.id AND st."storeId" = ${store.id}::uuid
+    LEFT JOIN mv ON mv.id = x.id
+    WHERE x.active OR EXISTS (
+      SELECT 1 FROM stock_ledger h
+      WHERE h."materialId" = x.id AND h."storeId" = ${store.id}::uuid AND h."txnDate" <= ${d})
+    ORDER BY x.code`;
   const pair = (q: string, v: string, negate = false) => ({
     qty: (negate ? dec(q).negated() : dec(q)).toFixed(),
     value: (negate ? dec(v).negated() : dec(v)).toDecimalPlaces(2).toFixed(2),

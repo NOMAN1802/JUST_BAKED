@@ -1,4 +1,5 @@
 import type { ReportCategory, ReportDefinitionDto, ReportQuery } from '@jb/contracts';
+import { Prisma } from '@jb/db';
 import { D, dec, type Dec } from '@jb/domain';
 import type { Cell, ReportColumn } from '@jb/reports';
 import { isoDate, toDate } from '../../lib/dates';
@@ -27,6 +28,13 @@ const s = (v: { toFixed(): string } | null | undefined, dp?: number) =>
       ? v.toFixed()
       : dec(v.toFixed()).toFixed(dp);
 const range = (q: ReportQuery) => ({ gte: toDate(q.from), lte: toDate(q.to) });
+/** A numeric column read as text by raw SQL, as a decimal for `s`. */
+const num = (v: string | null) => (v === null ? null : dec(v));
+/** Raw SQL filters: the date range, plus an optional id column. */
+const between = (col: string, q: ReportQuery) =>
+  Prisma.sql`${Prisma.raw(col)} BETWEEN ${q.from}::date AND ${q.to}::date`;
+const andId = (col: string, v: string | undefined) =>
+  v ? Prisma.sql`AND ${Prisma.raw(col)} = ${v}::uuid` : Prisma.empty;
 const sum = (rows: Record<string, Cell>[], key: string): string =>
   rows
     .reduce((a: Dec, r) => a.plus(r[key] === null || r[key] === '' ? 0 : String(r[key])), new D(0))
@@ -48,34 +56,41 @@ export const REPORTS: ReportDef[] = [
     description: 'Every approved purchase line by date, supplier and material, with landed cost.',
     category: 'purchase',
     build: async (q) => {
-      const lines = await db().purchaseLine.findMany({
-        where: {
-          purchase: {
-            status: 'approved',
-            date: range(q),
-            ...(q.branchId ? { branchId: q.branchId } : {}),
-          },
-        },
-        include: {
-          purchase: { include: { supplier: true } },
-          material: { include: { baseUnit: true } },
-        },
-        orderBy: [
-          { purchase: { date: 'asc' } },
-          { purchase: { number: 'asc' } },
-          { lineNo: 'asc' },
-        ],
-      });
+      // NFR-01: one joined query; a year is tens of thousands of lines.
+      const lines = await db().$queryRaw<
+        {
+          day: string;
+          number: string;
+          supplier: string;
+          material: string;
+          unit: string;
+          baseQty: string;
+          basePrice: string;
+          landed: string;
+          value: string;
+        }[]
+      >`
+        SELECT to_char(pu.date, 'YYYY-MM-DD') AS day, pu.number, su.name AS supplier,
+          m.name AS material, u.symbol AS unit, pl."baseQty"::text AS "baseQty",
+          pl."basePrice"::text AS "basePrice", pl."landedUnitCost"::text AS landed,
+          (pl."lineValue" + pl."chargeShare")::text AS value
+        FROM purchase_lines pl
+        JOIN purchases pu ON pu.id = pl."purchaseId"
+        JOIN suppliers su ON su.id = pu."supplierId"
+        JOIN materials m ON m.id = pl."materialId"
+        JOIN units u ON u.id = m."baseUnitId"
+        WHERE pu.status = 'approved' AND ${between('pu.date', q)} ${andId('pu."branchId"', q.branchId)}
+        ORDER BY pu.date, pu.number, pl."lineNo"`;
       const rows = lines.map((l) => ({
-        date: dmy(l.purchase.date),
-        number: l.purchase.number,
-        supplier: l.purchase.supplier.name,
-        material: l.material.name,
-        qty: s(l.baseQty),
-        unit: l.material.baseUnit.symbol,
-        price: s(l.basePrice, 4),
-        landed: s(l.landedUnitCost, 4),
-        value: dec(l.lineValue.toFixed()).plus(l.chargeShare.toFixed()).toFixed(2),
+        date: dmy(l.day),
+        number: l.number,
+        supplier: l.supplier,
+        material: l.material,
+        qty: s(num(l.baseQty)),
+        unit: l.unit,
+        price: s(num(l.basePrice), 4),
+        landed: s(num(l.landed), 4),
+        value: dec(l.value).toFixed(2),
       }));
       return {
         columns: [
@@ -238,12 +253,31 @@ export const REPORTS: ReportDef[] = [
     description: 'Every stock movement with running balance, per material (FR-STK-03).',
     category: 'stock',
     build: async (q) => {
-      const rows = await db().stockLedger.findMany({
-        where: { txnDate: range(q), ...(q.branchId ? { branchId: q.branchId } : {}) },
-        include: { material: { include: { baseUnit: true } }, lot: true },
-        orderBy: [{ material: { code: 'asc' } }, { id: 'asc' }],
-        take: 20_000,
-      });
+      const rows = await db().$queryRaw<
+        {
+          material: string;
+          day: string;
+          type: string;
+          ref: string;
+          lot: string | null;
+          qty: string;
+          cost: string;
+          value: string;
+          balance: string;
+          balanceValue: string;
+        }[]
+      >`
+        SELECT m.name || ' (' || u.symbol || ')' AS material, to_char(l."txnDate", 'YYYY-MM-DD') AS day,
+          l."txnType" AS type, l."txnRef" AS ref, sl."lotNo" AS lot, l."qtyChange"::text AS qty,
+          l."unitCost"::text AS cost, l."valueChange"::text AS value,
+          l."balanceQty"::text AS balance, l."balanceValue"::text AS "balanceValue"
+        FROM stock_ledger l
+        JOIN materials m ON m.id = l."materialId"
+        JOIN units u ON u.id = m."baseUnitId"
+        LEFT JOIN stock_lots sl ON sl.id = l."lotId"
+        WHERE ${between('l."txnDate"', q)} ${andId('l."branchId"', q.branchId)}
+        ORDER BY m.code, l.id
+        LIMIT 20000`;
       return {
         columns: [
           text('material', 'Material'),
@@ -258,16 +292,16 @@ export const REPORTS: ReportDef[] = [
           money('balanceValue', 'Balance value'),
         ],
         rows: rows.map((r) => ({
-          material: `${r.material.name} (${r.material.baseUnit.symbol})`,
-          date: dmy(r.txnDate),
-          type: r.txnType.replace(/_/g, ' '),
-          ref: r.txnRef,
-          lot: r.lot?.lotNo ?? '',
-          qty: s(r.qtyChange),
-          cost: s(r.unitCost, 4),
-          value: s(r.valueChange, 2),
-          balance: s(r.balanceQty),
-          balanceValue: s(r.balanceValue, 2),
+          material: r.material,
+          date: dmy(r.day),
+          type: r.type.replace(/_/g, ' '),
+          ref: r.ref,
+          lot: r.lot ?? '',
+          qty: s(num(r.qty)),
+          cost: s(num(r.cost), 4),
+          value: s(num(r.value), 2),
+          balance: s(num(r.balance)),
+          balanceValue: s(num(r.balanceValue), 2),
         })),
       };
     },
@@ -363,41 +397,50 @@ export const REPORTS: ReportDef[] = [
       'Approved productions by item, kitchen, section and staff: planned and actual output, cost and recipe estimate (FR-RPT-03).',
     category: 'production',
     build: async (q) => {
-      const rows = await db().production.findMany({
-        where: {
-          status: 'approved',
-          date: range(q),
-          ...(q.branchId ? { branchId: q.branchId } : {}),
-          ...(q.kitchenId ? { kitchenId: q.kitchenId } : {}),
-          ...(q.sectionId ? { sectionId: q.sectionId } : {}),
-        },
-        include: { foodItem: true, kitchen: true, section: true },
-        orderBy: [{ date: 'asc' }, { number: 'asc' }],
-      });
-      const people = new Map(
-        (await db().user.findMany({ where: { id: { in: rows.map((r) => r.createdById) } } })).map(
-          (u) => [u.id, u.name],
-        ),
-      );
+      const rows = await db().$queryRaw<
+        {
+          day: string;
+          number: string;
+          item: string;
+          kitchen: string;
+          section: string;
+          staff: string | null;
+          planned: string;
+          actual: string | null;
+          estimate: string | null;
+          total: string;
+          unitCost: string | null;
+          costStatus: string | null;
+        }[]
+      >`
+        SELECT to_char(p.date, 'YYYY-MM-DD') AS day, p.number, fi.name AS item, k.name AS kitchen,
+          sec.name AS section, us.name AS staff, p."plannedOutput"::text AS planned,
+          p."actualOutput"::text AS actual, p."estimatedCost"::text AS estimate,
+          p."totalCost"::text AS total, p."unitCost"::text AS "unitCost", p."costStatus" AS "costStatus"
+        FROM productions p
+        JOIN food_items fi ON fi.id = p."foodItemId"
+        JOIN kitchens k ON k.id = p."kitchenId"
+        JOIN sections sec ON sec.id = p."sectionId"
+        LEFT JOIN users us ON us.id = p."createdById"
+        WHERE p.status = 'approved' AND ${between('p.date', q)} ${andId('p."branchId"', q.branchId)}
+          ${andId('p."kitchenId"', q.kitchenId)} ${andId('p."sectionId"', q.sectionId)}
+        ORDER BY p.date, p.number`;
       const out = rows.map((p) => ({
-        date: dmy(p.date),
+        date: dmy(p.day),
         number: p.number,
-        item: p.foodItem.name,
-        kitchen: p.kitchen.name,
-        section: p.section.name,
-        staff: people.get(p.createdById) ?? '',
-        planned: s(p.plannedOutput),
-        actual: s(p.actualOutput),
+        item: p.item,
+        kitchen: p.kitchen,
+        section: p.section,
+        staff: p.staff ?? '',
+        planned: s(num(p.planned)),
+        actual: s(num(p.actual)),
         yield:
-          p.actualOutput && p.plannedOutput.gt(0)
-            ? dec(p.actualOutput.toFixed())
-                .dividedBy(p.plannedOutput.toFixed())
-                .times(100)
-                .toFixed(1)
+          p.actual && dec(p.planned).gt(0)
+            ? dec(p.actual).dividedBy(p.planned).times(100).toFixed(1)
             : null,
-        estimate: s(p.estimatedCost, 2),
-        total: s(p.totalCost, 2),
-        unitCost: s(p.unitCost, 4),
+        estimate: s(num(p.estimate), 2),
+        total: s(num(p.total), 2),
+        unitCost: s(num(p.unitCost), 4),
         cost: p.costStatus === 'provisional' ? 'Provisional' : 'Final',
       }));
       return {
@@ -428,26 +471,34 @@ export const REPORTS: ReportDef[] = [
       'Each ingredient of each approved production: planned, actual, difference and reason (FR-PRD-03).',
     category: 'production',
     build: async (q) => {
-      const lines = await db().productionLine.findMany({
-        where: {
-          production: {
-            status: 'approved',
-            date: range(q),
-            ...(q.kitchenId ? { kitchenId: q.kitchenId } : {}),
-            ...(q.sectionId ? { sectionId: q.sectionId } : {}),
-          },
-        },
-        include: {
-          production: { include: { foodItem: true } },
-          material: { include: { baseUnit: true } },
-          foodItem: { include: { unit: true } },
-        },
-        orderBy: [
-          { production: { date: 'asc' } },
-          { production: { number: 'asc' } },
-          { lineNo: 'asc' },
-        ],
-      });
+      // NFR-01: one joined query; a year is tens of thousands of lines.
+      const lines = await db().$queryRaw<
+        {
+          day: string;
+          number: string;
+          item: string;
+          ingredient: string;
+          planned: string;
+          actual: string;
+          cost: string | null;
+          reason: string | null;
+        }[]
+      >`
+        SELECT to_char(p.date, 'YYYY-MM-DD') AS day, p.number, fi.name AS item,
+          CASE WHEN m.id IS NOT NULL THEN m.name || ' (' || mu.symbol || ')'
+               ELSE li.name || ' (' || lu.symbol || ')' END AS ingredient,
+          l."plannedQty"::text AS planned, l."actualQty"::text AS actual,
+          l.cost::text AS cost, l."varianceReason" AS reason
+        FROM production_lines l
+        JOIN productions p ON p.id = l."productionId"
+        JOIN food_items fi ON fi.id = p."foodItemId"
+        LEFT JOIN materials m ON m.id = l."materialId"
+        LEFT JOIN units mu ON mu.id = m."baseUnitId"
+        LEFT JOIN food_items li ON li.id = l."foodItemId"
+        LEFT JOIN units lu ON lu.id = li."unitId"
+        WHERE p.status = 'approved' AND ${between('p.date', q)}
+          ${andId('p."kitchenId"', q.kitchenId)} ${andId('p."sectionId"', q.sectionId)}
+        ORDER BY p.date, p.number, l."lineNo"`;
       return {
         columns: [
           date('date'),
@@ -461,23 +512,17 @@ export const REPORTS: ReportDef[] = [
           text('reason', 'Reason'),
         ],
         rows: lines.map((l) => ({
-          date: dmy(l.production.date),
-          number: l.production.number,
-          item: l.production.foodItem.name,
-          ingredient: l.material
-            ? `${l.material.name} (${l.material.baseUnit.symbol})`
-            : `${l.foodItem!.name} (${l.foodItem!.unit.symbol})`,
-          planned: s(l.plannedQty),
-          actual: s(l.actualQty),
-          diff: l.plannedQty.gt(0)
-            ? dec(l.actualQty.toFixed())
-                .minus(l.plannedQty.toFixed())
-                .dividedBy(l.plannedQty.toFixed())
-                .times(100)
-                .toFixed(1)
+          date: dmy(l.day),
+          number: l.number,
+          item: l.item,
+          ingredient: l.ingredient,
+          planned: s(num(l.planned)),
+          actual: s(num(l.actual)),
+          diff: dec(l.planned).gt(0)
+            ? dec(l.actual).minus(l.planned).dividedBy(l.planned).times(100).toFixed(1)
             : null,
-          cost: s(l.cost, 2),
-          reason: l.varianceReason ?? '',
+          cost: s(num(l.cost), 2),
+          reason: l.reason ?? '',
         })),
       };
     },

@@ -143,30 +143,49 @@ export const finishedDailySheet = async (
     throw AppError.badRequest('Use a date like 2026-12-01', 'BAD_DATE');
   const store = await resolveStore(db(), auth);
   const d = toDate(date);
+  // Opening and closing come from current stock (exact, kept under the row lock) less what is
+  // dated on or after the day, so only recent ledger rows are read (NFR-01/02) and back-dated
+  // entries still count on their own date (BR-15).
   const rows = await db().$queryRaw<Record<string, string>[]>`
-    SELECT f.id, f.code, f.name, u.symbol,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" < ${d}), 0)::text AS open_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" < ${d}), 0)::text AS open_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('production', 'cost_adjustment') OR (l."txnType" = 'conversion' AND l."qtyChange" > 0))), 0)::text AS prd_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('production', 'cost_adjustment') OR (l."txnType" = 'conversion' AND l."qtyChange" > 0))), 0)::text AS prd_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'sale'), 0)::text AS sal_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'sale'), 0)::text AS sal_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'production_use'), 0)::text AS use_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'production_use'), 0)::text AS use_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'conversion' AND l."qtyChange" < 0), 0)::text AS cnv_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'conversion' AND l."qtyChange" < 0), 0)::text AS cnv_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'staff_meal'), 0)::text AS stf_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'staff_meal'), 0)::text AS stf_v,
-      COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'waste'), 0)::text AS wst_q,
-      COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND l."txnType" = 'waste'), 0)::text AS wst_v,
-      COALESCE(SUM(l."qtyChange"), 0)::text AS close_q,
-      COALESCE(SUM(l."valueChange"), 0)::text AS close_v
-    FROM food_items f
-    JOIN units u ON u.id = f."unitId"
-    LEFT JOIN finished_ledger l ON l."foodItemId" = f.id AND l."storeId" = ${store.id}::uuid AND l."txnDate" <= ${d}
-    GROUP BY f.id, f.code, f.name, u.symbol, f.active
-    HAVING f.active OR COUNT(l.id) > 0
-    ORDER BY f.code`;
+    WITH mv AS (
+      SELECT l."foodItemId" AS id,
+        SUM(l."qtyChange") AS from_q, SUM(l."valueChange") AS from_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" > ${d}), 0) AS after_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" > ${d}), 0) AS after_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('production', 'cost_adjustment') OR (l."txnType" = 'conversion' AND l."qtyChange" > 0))), 0) AS prd_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" IN ('production', 'cost_adjustment') OR (l."txnType" = 'conversion' AND l."qtyChange" > 0))), 0) AS prd_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'sale')), 0) AS sal_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'sale')), 0) AS sal_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'production_use')), 0) AS use_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'production_use')), 0) AS use_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'conversion' AND l."qtyChange" < 0)), 0) AS cnv_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'conversion' AND l."qtyChange" < 0)), 0) AS cnv_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'staff_meal')), 0) AS stf_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'staff_meal')), 0) AS stf_v,
+        COALESCE(SUM(l."qtyChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'waste')), 0) AS wst_q,
+        COALESCE(SUM(l."valueChange") FILTER (WHERE l."txnDate" = ${d} AND (l."txnType" = 'waste')), 0) AS wst_v
+      FROM finished_ledger l
+      WHERE l."storeId" = ${store.id}::uuid AND l."txnDate" >= ${d}
+      GROUP BY 1)
+    SELECT x.id, x.code, x.name, u.symbol,
+      (COALESCE(st.qty, 0) - COALESCE(mv.from_q, 0))::text AS open_q,
+      (COALESCE(st.value, 0) - COALESCE(mv.from_v, 0))::text AS open_v,
+      COALESCE(mv.prd_q, 0)::text AS prd_q, COALESCE(mv.prd_v, 0)::text AS prd_v,
+      COALESCE(mv.sal_q, 0)::text AS sal_q, COALESCE(mv.sal_v, 0)::text AS sal_v,
+      COALESCE(mv.use_q, 0)::text AS use_q, COALESCE(mv.use_v, 0)::text AS use_v,
+      COALESCE(mv.cnv_q, 0)::text AS cnv_q, COALESCE(mv.cnv_v, 0)::text AS cnv_v,
+      COALESCE(mv.stf_q, 0)::text AS stf_q, COALESCE(mv.stf_v, 0)::text AS stf_v,
+      COALESCE(mv.wst_q, 0)::text AS wst_q, COALESCE(mv.wst_v, 0)::text AS wst_v,
+      (COALESCE(st.qty, 0) - COALESCE(mv.after_q, 0))::text AS close_q,
+      (COALESCE(st.value, 0) - COALESCE(mv.after_v, 0))::text AS close_v
+    FROM food_items x
+    JOIN units u ON u.id = x."unitId"
+    LEFT JOIN finished_stocks st ON st."foodItemId" = x.id AND st."storeId" = ${store.id}::uuid
+    LEFT JOIN mv ON mv.id = x.id
+    WHERE x.active OR EXISTS (
+      SELECT 1 FROM finished_ledger h
+      WHERE h."foodItemId" = x.id AND h."storeId" = ${store.id}::uuid AND h."txnDate" <= ${d})
+    ORDER BY x.code`;
   const pair = (q: string, v: string, negate = false) => ({
     qty: (negate ? dec(q).negated() : dec(q)).toFixed(),
     value: (negate ? dec(v).negated() : dec(v)).toDecimalPlaces(2).toFixed(2),

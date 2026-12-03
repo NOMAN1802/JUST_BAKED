@@ -545,6 +545,8 @@ model StockLedger {
 
   @@index([materialId, storeId, txnDate])
   @@index([txnId])
+  /// Daily sheets read movements dated on or after a day, across all materials (NFR-01/02).
+  @@index([storeId, txnDate])
   @@map("stock_ledger")
 }
 
@@ -943,6 +945,8 @@ model FinishedLedger {
 
   @@index([foodItemId, storeId, txnDate])
   @@index([txnId])
+  /// Daily sheets read movements dated on or after a day, across all items (NFR-01/02).
+  @@index([storeId, txnDate])
   @@map("finished_ledger")
 }
 

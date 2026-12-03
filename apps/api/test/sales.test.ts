@@ -269,6 +269,47 @@ describe('margin and stock (FR-SAL-03/07, BR-09/10)', () => {
     );
   });
 
+  it('BR-03/FR-SAL-08: one item over many lines takes the lots in file order, returns included', async () => {
+    await makeBurgers(); // lot 1: 19 at ৳121.052632
+    const c = await post('/api/v1/production', admin, {
+      date: today,
+      foodItemId: ids.burger,
+      batches: '1',
+      actualOutput: '10',
+    });
+    await post(`/api/v1/production/${c.body.data.id}/submit`, admin);
+    await post(`/api/v1/production/${c.body.data.id}/approve`, admin); // lot 2: 10 at ৳230
+    const res = await importCsv(
+      [
+        'sale_date,receipt_no,line_no,item_code,quantity,net_amount',
+        `${dmy},R-1,1,CB-01,15,2700`,
+        `${dmy},R-1,2,CAKE-SL,1,150`,
+        `${dmy},R-2,1,CB-01,-2,-360`,
+        `${dmy},R-3,1,CB-01,10,1800`,
+        `${dmy},R-4,1,CB-01,5,900`,
+      ].join('\r\n'),
+    );
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.data).toMatchObject({ imported: 5, shortages: 1 });
+    const lines = res.body.data.lines as { receiptNo: string; cogs: string; shortageQty: string }[];
+    expect(lines.map((l) => l.receiptNo)).toEqual(['R-1', 'R-1', 'R-2', 'R-3', 'R-4']);
+    expect(lines.map((l) => l.cogs)).toEqual([
+      '1815.79', // 15 from lot 1
+      '0.00', // no cake made: all short, no cost yet
+      '-460.00', // 2 back at the latest cost, ৳230, as a new lot
+      '1864.21', // 4 from lot 1 + 6 from lot 2
+      '1150.00', // 4 from lot 2 + 1 from the returned lot
+    ]);
+    expect(lines[1]!.shortageQty).toBe('1');
+    expect(await finished(ids.burger)).toBe('1');
+    // NFR-04: the ledger's last running balance equals current stock.
+    const last = await db().finishedLedger.findFirstOrThrow({
+      where: { foodItemId: ids.burger },
+      orderBy: { id: 'desc' },
+    });
+    expect(last.balanceQty.toFixed()).toBe('1');
+  });
+
   it('FR-SAL-07: selling more than is in stock is imported, flagged, and never makes stock negative', async () => {
     await makeBurgers();
     const res = await post('/api/v1/sales/manual', boss, {

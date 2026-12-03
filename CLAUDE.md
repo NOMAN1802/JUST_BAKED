@@ -47,7 +47,7 @@ with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_B
 
 ## Stock and approvals (Phase 4 pattern)
 
-- Stock moves ONLY through `apps/api/src/modules/stock/stock.service.ts` (`receive`, `consume`, `restateLot`, `returnToLots`) for materials and `stock/finished.service.ts` (`receiveFinished`, `consumeFinished`, `returnFinishedToLots`, `removeUnusedFinishedLot`) for finished food, inside the caller's transaction. They lock the stock row, write lots and ledger rows, and raise or resolve low-stock alerts. Record which lot gave what (`ProductionLotUse`) so a reversal returns stock to the same lots.
+- Stock moves ONLY through `apps/api/src/modules/stock/stock.service.ts` (`receive`, `consume`, `restateLot`, `returnToLots`) for materials and `stock/finished.service.ts` (`receiveFinished`, `consumeFinished`, `consumeFinishedMany` for many takes of one item such as a sales import, `returnFinishedToLots`, `removeUnusedFinishedLot`) for finished food, inside the caller's transaction. They lock the stock row, write lots and ledger rows, and raise or resolve low-stock alerts. Record which lot gave what (`ProductionLotUse`) so a reversal returns stock to the same lots.
 - Records needing approval use `lib/workflow.ts` (`assertEditable`, `assertNotOwnRecord`, `assertDateAllowed`) and a status `claim` (updateMany on the expected status) so two approvers can never act twice.
 - Notify with `notifyRoles` / `notifyUser` (routing comes from `notification_rules`, FR-NTF-02).
 - Document and lot numbers come from `nextNumber(tx, series, prefix)`, which is gapless and transaction-safe.

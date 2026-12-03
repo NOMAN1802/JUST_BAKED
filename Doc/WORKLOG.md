@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`).** Next up: **Phase 10: Hardening and go-live.**
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and its speed fixes are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: security review.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,9 +21,9 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live                                                                             | –         | ⏭ next         |
+| 10    | Hardening and go-live: load test done (NFR-01/02); security, backups, Playwright, deploy to go    | –         | 🔄 in progress |
 
-**Checks:** `pnpm check` is green (23/23 tasks). Tests: 64 domain, 115 API integration, 3 reports, 3 UI (26/26 tasks). Phases 5–9 were checked in the browser.
+**Checks:** `pnpm check` is green (23/23 tasks). Tests: 64 domain, 116 API integration, 3 reports, 3 UI (26/26 tasks). Phases 5–9 were checked in the browser.
 
 ---
 
@@ -240,6 +240,32 @@ pnpm dev
 - **Role dashboard (FR-DSH-05):** users with `dashboard:view` get the Admin dashboard; everyone else gets the earlier role dashboard (alerts, approvals, today's stock).
   - Note for the client: the seed gives the Manager `dashboard:view`, while SRS 4.12 lists the Admin dashboard as Admin-only. The Admin can remove it from the Manager role under Roles if wanted.
 
+### Phase 10 (in progress): Load test (NFR-01/02)
+
+- **`pnpm --filter @jb/api perf`** builds a separate database, `justbaked_load`, and times the API in process. Add `--reuse` to measure again without rebuilding, and `--only=dashboard,csv` to run some checks only.
+  - The data covers 12 months: 1,000 materials, 1,000 food items (300 sold), 3,650 purchases (29,200 lines), 14,600 productions, 365,000 sales lines, about 3,600 leftovers, plus ledgers and audit rows. It's written in bulk (about 18 minutes) and isn't reconciled; it's for timing only.
+  - The run checks the dashboard (12 months and 30 days), 24 list and form screens, every report over 30 days and 12 months, two bursts of 30 users at once, and a 5,000-row CSV preview and import. It exits 1 if any target is missed.
+- **First run:** 49/62 within target. The dashboard took 52–62 s over 12 months and 5 s over 30 days. The cost breakdown and sales-margin reports took 42–46 s. The CSV import took 224 s.
+- **Fixes:**
+  - The **cost breakdown** (`costBreakdown`) sums each part per group in Postgres instead of loading every production, lot use and sales line. Only the labels and the monthly estimate (by month and section) are worked out in code.
+  - The **dashboard** charts and daily series are SQL aggregates too.
+  - The **daily sheets** (materials and finished food) take opening and closing from current stock less the movements dated on or after the day. They no longer add up the whole ledger. Back-dated entries (BR-15) still count on their own date. New `(storeId, txnDate)` indexes on both ledgers support this (migration `20261203100000_ledger_store_date_index`).
+  - The detail reports (purchases, production, planned vs actual ingredients, stock ledger) run one joined SQL query each. The cost variance selects only the columns it shows.
+  - The **sales import** posts per item. `consumeFinishedMany` (in `finished.service.ts`) takes one item's lines in file order with one lock, one lot read and one bulk ledger write, then all sales lines are written in bulk. Returns still go back as a lot at their place in the file. A new test checks FIFO across lots with a return in between.
+- **Last run: 62/62 within target.**
+
+  | Check | Result |
+  | --- | --- |
+  | Dashboard, 12 months | 0.7–0.9 s |
+  | Dashboard, 30 days | 0.2 s |
+  | Slowest list screen (production options) | 0.6 s |
+  | Slowest 12-month report (production-usage) | about 1.1 s |
+  | 30 users at once | 0.9–1.3 s |
+  | 5,000-row CSV import | 10–28 s |
+
+  Timings on this laptop swing up to 2× between runs, because Postgres runs in Docker on the same machine.
+- **Behaviour change:** in a sales import, a finished item's low-stock alert is checked once, on the final balance, not after every line.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -268,7 +294,7 @@ pnpm dev
 
 Scope (plan section 7):
 
-- NFR-01/02 load test: 12 months of seed data, a 5,000-row CSV in under 60 seconds, the dashboard in under 3 seconds.
+- ~~NFR-01/02 load test~~ done; see "Phase 10 (in progress): Load test" above.
 - Backups and a restore drill (NFR-07).
 - Security review (NFR-05).
 - Playwright tests for AT-01…12.
@@ -277,8 +303,7 @@ Scope (plan section 7):
 
 Things to remember:
 
-- **Sales import speed:** sales posting does about 10 queries per line; batch it if the 5,000-row target fails.
-- **Dashboard speed:** the dashboard and cost breakdown load whole periods into memory. Measure them with 12 months of data, and move to SQL aggregates if they are slow.
+- **Rerun the load test** after any change to the dashboard, reports, daily sheets or sales posting: `pnpm --filter @jb/api perf --reuse`.
 - **Sales app:** the real `SalesAdapter` still waits for the client's API docs.
 
 ## Phase 9 plan notes (done): Dashboard and reports

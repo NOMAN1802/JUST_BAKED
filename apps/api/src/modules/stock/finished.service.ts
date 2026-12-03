@@ -50,37 +50,58 @@ const save = (tx: Db, m: FinishedMovement, qty: Dec, value: Dec) =>
     data: { qty: qty.toFixed(3), value: money4(value).toFixed(4) },
   });
 
-const ledger = (
-  tx: Db,
-  m: FinishedMovement,
-  row: {
-    lotId: string;
-    qty: Dec;
-    unitCost: Dec;
-    balanceQty: Dec;
-    balanceValue: Dec;
-    /** Defaults to qty × unit cost; a cost adjustment moves value without quantity. */
-    value?: Dec;
-  },
-) =>
-  tx.finishedLedger.create({
-    data: {
-      foodItemId: m.foodItemId,
-      branchId: m.branchId,
-      storeId: m.storeId,
-      lotId: row.lotId,
-      txnType: m.txnType,
-      txnId: m.txnId,
-      txnRef: m.txnRef,
-      txnDate: m.txnDate,
-      qtyChange: qty3(row.qty).toFixed(3),
-      unitCost: row.unitCost.toFixed(6),
-      valueChange: money4(row.value ?? row.qty.times(row.unitCost)).toFixed(4),
-      balanceQty: qty3(row.balanceQty).toFixed(3),
-      balanceValue: money4(row.balanceValue).toFixed(4),
-      createdById: m.userId,
-    },
-  });
+interface LedgerRow {
+  lotId: string;
+  qty: Dec;
+  unitCost: Dec;
+  balanceQty: Dec;
+  balanceValue: Dec;
+  /** Defaults to qty × unit cost; a cost adjustment moves value without quantity. */
+  value?: Dec;
+}
+
+const ledgerData = (m: FinishedMovement, row: LedgerRow) => ({
+  foodItemId: m.foodItemId,
+  branchId: m.branchId,
+  storeId: m.storeId,
+  lotId: row.lotId,
+  txnType: m.txnType,
+  txnId: m.txnId,
+  txnRef: m.txnRef,
+  txnDate: m.txnDate,
+  qtyChange: qty3(row.qty).toFixed(3),
+  unitCost: row.unitCost.toFixed(6),
+  valueChange: money4(row.value ?? row.qty.times(row.unitCost)).toFixed(4),
+  balanceQty: qty3(row.balanceQty).toFixed(3),
+  balanceValue: money4(row.balanceValue).toFixed(4),
+  createdById: m.userId,
+});
+
+const ledger = (tx: Db, m: FinishedMovement, row: LedgerRow) =>
+  tx.finishedLedger.create({ data: ledgerData(m, row) });
+
+/** The item's lots with stock left, oldest first (BR-03), locked for the caller's transaction. */
+const lockedLots = (tx: Db, foodItemId: string, storeId: string) =>
+  tx.$queryRaw<
+    { id: string; lotNo: string; qtyRemaining: string; unitCost: string; producedDate: Date }[]
+  >`
+    SELECT id, "lotNo", "qtyRemaining"::text AS "qtyRemaining", "unitCost"::text AS "unitCost", "producedDate"
+    FROM finished_lots
+    WHERE "foodItemId" = ${foodItemId}::uuid AND "storeId" = ${storeId}::uuid AND "qtyRemaining" > 0
+    ORDER BY "producedDate", "createdAt", "lotNo"
+    FOR UPDATE`;
+
+/** BR-12: names the item and what is available when finished stock is short. */
+const shortageError = async (tx: Db, e: unknown, foodItemId: string, have: Dec, need: Dec) => {
+  if (!(e instanceof DomainError && e.code === 'INSUFFICIENT_STOCK')) return e;
+  const item = await tx.foodItem.findUnique({ where: { id: foodItemId }, include: { unit: true } });
+  const unit = item?.unit.symbol ?? '';
+  return new DomainError(
+    'INSUFFICIENT_STOCK',
+    `Not enough ${item?.name ?? 'finished stock'}: ${have.toString()} ${unit} available, ${need.toString()} ${unit} needed`,
+    { ...e.details, foodItemId, unit },
+  );
+};
 
 export interface ReceiveFinishedInput extends FinishedMovement {
   qty: DecimalInput;
@@ -130,14 +151,7 @@ export const consumeFinished = async (
   m: FinishedMovement & { qty: DecimalInput; allowShortage?: boolean },
 ) => {
   const stock = await lockFinished(tx, m.foodItemId, m.storeId);
-  const lots = await tx.$queryRaw<
-    { id: string; lotNo: string; qtyRemaining: string; unitCost: string; producedDate: Date }[]
-  >`
-    SELECT id, "lotNo", "qtyRemaining"::text AS "qtyRemaining", "unitCost"::text AS "unitCost", "producedDate"
-    FROM finished_lots
-    WHERE "foodItemId" = ${m.foodItemId}::uuid AND "storeId" = ${m.storeId}::uuid AND "qtyRemaining" > 0
-    ORDER BY "producedDate", "createdAt", "lotNo"
-    FOR UPDATE`;
+  const lots = await lockedLots(tx, m.foodItemId, m.storeId);
   let result;
   try {
     result = consumeFifo(
@@ -152,19 +166,7 @@ export const consumeFinished = async (
       { allowShortage: m.allowShortage },
     );
   } catch (e) {
-    if (e instanceof DomainError && e.code === 'INSUFFICIENT_STOCK') {
-      const item = await tx.foodItem.findUnique({
-        where: { id: m.foodItemId },
-        include: { unit: true },
-      });
-      const unit = item?.unit.symbol ?? '';
-      throw new DomainError(
-        'INSUFFICIENT_STOCK',
-        `Not enough ${item?.name ?? 'finished stock'}: ${stock.qty.toString()} ${unit} available, ${dec(m.qty).toString()} ${unit} needed`,
-        { ...e.details, foodItemId: m.foodItemId, unit },
-      );
-    }
-    throw e;
+    throw await shortageError(tx, e, m.foodItemId, stock.qty, dec(m.qty));
   }
   let balanceQty = stock.qty;
   let balanceValue = stock.value;
@@ -192,6 +194,82 @@ export const consumeFinished = async (
     totalCost: result.totalCost,
     shortageQty: result.shortageQty,
   };
+};
+
+export interface FinishedTake {
+  txnId: string;
+  txnRef: string;
+  txnDate: Date;
+  qty: DecimalInput;
+}
+
+/**
+ * NFR-01: several takes of one item at once (a sales import), with the same FIFO and results as
+ * calling consumeFinished for each take in order, but one lock, one read of the lots and one bulk
+ * ledger write. The low-stock alert is checked once, on the final balance.
+ */
+export const consumeFinishedMany = async (
+  tx: Db,
+  m: Omit<FinishedMovement, 'txnId' | 'txnRef' | 'txnDate'>,
+  takes: readonly FinishedTake[],
+  options: { allowShortage?: boolean } = {},
+) => {
+  if (!takes.length) return [];
+  const stock = await lockFinished(tx, m.foodItemId, m.storeId);
+  const locked = await lockedLots(tx, m.foodItemId, m.storeId);
+  const lotNoById = new Map(locked.map((l) => [l.id, l.lotNo]));
+  let lots = locked.map((l, i) => ({
+    id: l.id,
+    lotNo: String(i).padStart(8, '0'),
+    receivedDate: l.producedDate.toISOString(),
+    qtyRemaining: dec(l.qtyRemaining),
+    unitCost: l.unitCost,
+  }));
+  let balanceQty = stock.qty;
+  let balanceValue = stock.value;
+  const left = new Map<string, Dec>();
+  const rows: ReturnType<typeof ledgerData>[] = [];
+  const results = [];
+  for (const t of takes) {
+    let r;
+    try {
+      r = consumeFifo(lots, t.qty, options);
+    } catch (e) {
+      throw await shortageError(tx, e, m.foodItemId, balanceQty, dec(t.qty));
+    }
+    const after = new Map(r.lotsAfter.map((l) => [l.id, l.qtyRemaining]));
+    lots = lots.map((l) => ({ ...l, qtyRemaining: after.get(l.id)! }));
+    const move = { ...m, txnId: t.txnId, txnRef: t.txnRef, txnDate: t.txnDate };
+    for (const a of r.allocations) {
+      left.set(a.lotId, after.get(a.lotId)!);
+      balanceQty = balanceQty.minus(a.qty);
+      balanceValue = balanceValue.minus(a.cost);
+      rows.push(
+        ledgerData(move, {
+          lotId: a.lotId,
+          qty: a.qty.negated(),
+          unitCost: a.unitCost,
+          balanceQty,
+          balanceValue,
+        }),
+      );
+    }
+    results.push({
+      allocations: r.allocations.map((a) => ({ ...a, lotNo: lotNoById.get(a.lotId)! })),
+      totalCost: r.totalCost,
+      shortageQty: r.shortageQty,
+    });
+  }
+  for (const [id, qty] of left)
+    await tx.finishedLot.update({ where: { id }, data: { qtyRemaining: qty.toFixed(3) } });
+  for (let i = 0; i < rows.length; i += 1000)
+    await tx.finishedLedger.createMany({ data: rows.slice(i, i + 1000) });
+  await tx.finishedStock.update({
+    where: { foodItemId_storeId: { foodItemId: m.foodItemId, storeId: m.storeId } },
+    data: { qty: balanceQty.toFixed(3), value: money4(balanceValue).toFixed(4) },
+  });
+  await checkFinishedAlert(tx, m.foodItemId, m.storeId, balanceQty);
+  return results;
 };
 
 /** FR-PRD-10: puts finished food back into the lots it was taken from. */
