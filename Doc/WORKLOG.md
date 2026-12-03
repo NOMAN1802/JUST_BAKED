@@ -5,9 +5,9 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ---
 
-## Where we are (2 Dec 2026)
+## Where we are (3 Dec 2026)
 
-**Phases 0–8 are on `main` (Phase 8 = `30ac8e7`). Phase 9 (dashboard and reports) is built, tested and browser-checked, but not committed yet** (worktree branch `claude/log-review-43bbe9`). Next up: **Phase 10: Hardening and go-live.**
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`).** Next up: **Phase 10: Hardening and go-live.**
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -20,7 +20,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 6     | Oil batches, leftovers, material returns (AT-05/06/11 end to end)                                 | `844f44a` | ✅             |
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
-| 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | –         | ✅ uncommitted |
+| 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
 | 10    | Hardening and go-live                                                                             | –         | ⏭ next         |
 
 **Checks:** `pnpm check` is green (23/23 tasks). Tests: 64 domain, 115 API integration, 3 reports, 3 UI (26/26 tasks). Phases 5–9 were checked in the browser.
@@ -350,7 +350,6 @@ Things to remember:
 - Purchase form: its unit dropdown has the same loose binding that was fixed in the recipe form. It shows the right unit today only because the base unit is listed first.
 
 - The optional purchase attachment (FR-PUR-01) isn't built yet.
-- Per-report permission limits (Manager: stock + production; Store keeper: stock) belong in Phase 9.
 - Date pickers use the browser's own format (mm/dd/yyyy on this machine). Consider a DD/MM/YYYY picker.
 - `JWT_REFRESH_SECRET` in `.env.example` is unused and can be removed.
 - The reference repo INV-KINPOWER has `.env` files committed on GitHub. Rotate those secrets.
