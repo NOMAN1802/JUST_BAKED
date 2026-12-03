@@ -6,6 +6,10 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
+# TLS keys for the production web server (docker-compose.prod.yml)
+ops/nginx/certs/*
+!ops/nginx/certs/.gitkeep
 packages/db/src/generated/
 .DS_Store
 *.log

@@ -1,0 +1,133 @@
+# Production stack (Phase 10; NFR-05 HTTPS only, NFR-06 restarts, NFR-07 daily backups).
+# Guide: Doc/DEPLOY.md. Always run with the production env file:
+#   pnpm prod up -d --build
+# which is: docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+name: justbaked_prod
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: '10m', max-file: '5' }
+
+x-database-url: &database-url postgresql://justbaked:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/justbaked
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: justbaked
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: justbaked
+      TZ: Asia/Dhaka
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # No published port: only the other services reach the database.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U justbaked']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Applies pending Prisma migrations, then exits; the API starts only after it succeeds.
+  migrate:
+    image: justbaked/tools:${TAG:-latest}
+    build: { context: ., target: tools }
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
+
+  api:
+    <<: *service
+    image: justbaked/api:${TAG:-latest}
+    # A tiny init process forwards stop signals; Node as process 1 would ignore them.
+    init: true
+    build: { context: ., target: api }
+    environment:
+      NODE_ENV: production
+      API_PORT: 5000
+      DATABASE_URL: *database-url
+      CORS_ORIGIN: https://${DOMAIN:?set DOMAIN}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      WORKER_TOKEN: ${WORKER_TOKEN:-}
+      TRUST_PROXY: 'true'
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *service
+    image: justbaked/worker:${TAG:-latest}
+    init: true
+    build: { context: ., target: worker }
+    environment:
+      API_URL: http://api:5000/api/v1
+      WORKER_TOKEN: ${WORKER_TOKEN:-}
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    <<: *service
+    image: justbaked/web:${TAG:-latest}
+    build: { context: ., target: web }
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      - ./ops/nginx/certs:/etc/nginx/certs:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    # Keep the image's own command: its start-up scripts pick the certificate, fill in DOMAIN
+    # and reload nginx every 12 hours (ops/nginx/*.sh).
+    depends_on:
+      api: { condition: service_healthy }
+
+  # NFR-07: daily backup at 02:00 Dhaka, kept 30 days (ops/backup, Doc/BACKUP_RESTORE.md).
+  backup:
+    <<: *service
+    image: postgres:16-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: justbaked
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      PGDATABASE: justbaked
+      TZ: Asia/Dhaka
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: 30
+      BACKUP_AT: '02:00'
+    volumes:
+      - ./ops/backup:/ops:ro
+      - ${BACKUP_PATH:-./backups}:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+    command: ['sh', '/ops/schedule.sh']
+    healthcheck:
+      test: ['CMD-SHELL', 'test -n "$$(find /backups -maxdepth 1 -name last-success -mmin -1560)"']
+      interval: 10m
+      timeout: 10s
+      start_period: 30m
+
+  # Let's Encrypt (optional): issue once by hand (Doc/DEPLOY.md), then this renews twice a day.
+  certbot:
+    <<: *service
+    image: certbot/certbot:latest
+    profiles: ['letsencrypt']
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    entrypoint:
+      [
+        '/bin/sh',
+        '-c',
+        'while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h; done',
+      ]
+
+volumes:
+  pgdata:
+  letsencrypt:
+  certbot-www:

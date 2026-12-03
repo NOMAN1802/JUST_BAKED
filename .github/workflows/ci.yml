@@ -41,6 +41,21 @@ jobs:
       - run: pnpm format:check
       - run: pnpm turbo run lint typecheck test build
 
+  # The production images build (Dockerfile, docker-compose.prod.yml); nothing is pushed.
+  docker:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build api, worker, web and tools images
+        run: |
+          for target in api worker web tools; do
+            docker buildx build --target "$target" \
+              --cache-from type=gha --cache-to type=gha,mode=max \
+              -t "justbaked/$target:ci" .
+          done
+
   # SRS 10.1 AT-01…12 in a real browser (apps/e2e). Uses the Chrome preinstalled on the runner.
   e2e:
     needs: check

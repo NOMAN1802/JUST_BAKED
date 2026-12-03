@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: production Docker Compose, then the user manual and UAT.
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is done and tested locally (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: the user manual and UAT, then go-live on the client's server once hosting and the domain are known.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,7 +21,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live: load test, security, backups, Playwright done; deploy, UAT to go           | `c9c9f23` | 🔄 in progress |
+| 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose done; UAT to go     | `a65ff82` | 🔄 in progress |
 
 **Checks:** `pnpm check` is green (28/28 tasks). `pnpm e2e` passes: 10 browser tests covering AT-01…12, in about 2 minutes. Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
 
@@ -340,6 +340,47 @@ pnpm dev
   - `playwright-report/` and `test-results/` are git- and prettier-ignored.
   - `apps/api/test/oil.test.ts` and this log were reformatted, because `pnpm format:check` had flagged them.
 
+### Phase 10 (in progress): Production Docker Compose (NFR-05/06/07)
+
+- **Operator guide: `Doc/DEPLOY.md`.** It covers the server, settings, first start, the first Admin, certificates, updates, rollback, backups and everyday checks.
+- **Files:**
+  - `Dockerfile` (multi-stage: `api`, `worker`, `web`, `tools`) and `.dockerignore`.
+  - `docker-compose.prod.yml` (project `justbaked_prod`).
+  - `.env.production.example`.
+  - `ops/nginx/` (config template, security headers, start-up scripts).
+  - `pnpm prod …` is a shortcut for `docker compose --env-file .env.production -f docker-compose.prod.yml …`.
+- **Services:**
+  - `postgres`: no port published outside Docker.
+  - `migrate`: `prisma migrate deploy`; the API waits for it to succeed.
+  - `api` and `worker`, each with `init: true` so stop signals reach Node.
+  - `web`: nginx serving HTTPS and proxying `/api`.
+  - `backup`: the NFR-07 schedule.
+  - `certbot`: optional, under the `letsencrypt` profile.
+  - All of them restart unless stopped, and logs are capped at 5 × 10 MB.
+- **HTTPS (NFR-05):**
+  - Port 80 only serves `/healthz`, Let's Encrypt challenges and a redirect.
+  - The certificate is Let's Encrypt, your own files in `ops/nginx/certs/`, or a self-signed fallback for a first start or UAT.
+  - TLS 1.2/1.3 and HTTP/2.
+  - Headers: HSTS, a CSP that allows only Google Fonts as an outside source, X-Frame-Options DENY, nosniff.
+  - Hashed assets are cached for a year; `index.html` is never cached.
+  - The API runs with `TRUST_PROXY=true`, behind exactly one proxy.
+- **Bugs found and fixed:**
+  - The API bundle had inlined pdfkit, which only `@jb/reports` depends on, without its data files, so the built API crashed at start-up. Nothing had run the built bundle before, because `pnpm start` pointed at `dist/server.js` and the build writes `server.mjs`.
+  - Fix: `tsdown` now keeps every npm package external (`deps.neverBundle`) and bundles only `@jb/*`. The image installs production dependencies flat (`pnpm deploy --config.node-linker=hoisted`), and the `start` scripts point at the `.mjs` files.
+- **Tested locally** (DOMAIN=localhost, ports 8080/8443):
+  - Images: a cold build takes about 16 minutes. The build stage copies only `apps/` and `packages/`, so an nginx-only change doesn't rebuild the workspace.
+  - The stack: all 8 migrations applied; the seed ran with the guide's command; HTTP redirects to HTTPS; the headers are right, with one HSTS header (the API's copy is hidden).
+  - The app in Chrome:
+    - sign-in works, and the refresh cookie is Secure, HttpOnly and SameSite=Strict;
+    - the session survives a reload;
+    - seven screens open with no console errors or CSP violations, and the web font loads;
+    - the Excel and PDF report downloads work.
+  - The worker: its catch-up jobs ran against the API.
+  - Restarts (NFR-06): the API stops in 1 s, and after `kill -9` it restarted on its own and came back healthy.
+  - Backups (NFR-07): a backup and the restore drill inside the stack verified 58 tables and 217 rows.
+- **CI:** a new `docker` job builds all four images after `check` and pushes nothing.
+- **Not done:** Let's Encrypt needs a real domain, so it is untested. Off-site backup copies wait for the client.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -372,7 +413,7 @@ Scope (plan section 7):
 - ~~Backups and a restore drill (NFR-07)~~ done; see "Phase 10 (in progress): Backups and restore drill" above.
 - ~~Security review (NFR-05)~~ done; see "Phase 10 (in progress): Security review" above.
 - ~~Playwright tests for AT-01…12~~ done; see "Phase 10 (in progress): Browser acceptance tests" above.
-- Production Docker Compose (api, worker, web, nginx, HTTPS).
+- ~~Production Docker Compose (api, worker, web, nginx, HTTPS)~~ done; see "Phase 10 (in progress): Production Docker Compose" above. Go-live itself waits for the client's server and domain.
 - User manual and UAT.
 
 Things to remember:
@@ -454,4 +495,6 @@ Things to remember:
 - The optional purchase attachment (FR-PUR-01) isn't built yet.
 - Date pickers use the browser's own format (mm/dd/yyyy on this machine). Consider a DD/MM/YYYY picker.
 - `JWT_REFRESH_SECRET` in `.env.example` is unused and can be removed.
+- The production API image is about 850 MB. Most of it is Prisma's CLI, engines and Studio, plus TypeScript, which pnpm installs as optional peers of `@prisma/client`; the API doesn't need them at run time. Trim them once there is time to test it.
+- The Let's Encrypt steps in `Doc/DEPLOY.md` are untested: they need a real domain pointing at a server.
 - The reference repo INV-KINPOWER has `.env` files committed on GitHub. Rotate those secrets.

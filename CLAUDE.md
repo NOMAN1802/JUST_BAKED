@@ -74,5 +74,6 @@ pnpm db:seed          # roles, settings, org, first Admin (needs SEED_ADMIN_PASS
 pnpm dev              # web :5173, api :5000, worker
 pnpm check            # lint + typecheck + test + build (must be green; API tests need `pnpm db:up`)
 pnpm --filter @jb/domain test
+pnpm prod up -d --build   # production stack (docker-compose.prod.yml + .env.production); guide: Doc/DEPLOY.md
 pnpm e2e              # Playwright AT-01…12 in Chrome (needs `pnpm db:up`; own DB justbaked_e2e, ports 5100/5174)
 ```

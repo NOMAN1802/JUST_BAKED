@@ -1,0 +1,77 @@
+# Just Baked web server (NFR-05: HTTPS only). The nginx image fills in ${DOMAIN} at start;
+# nginx's own $variables are left alone because they are not set in the environment.
+
+# Plain HTTP: health check, Let's Encrypt challenges, and a redirect for everything else.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name _;
+    server_tokens off;
+
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+    }
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://${DOMAIN}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+    server_tokens off;
+    root /usr/share/nginx/html;
+
+    include /etc/nginx/snippets/certificate.conf;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Sales files up to 10 MB (the API's own limit for /sales/import).
+    client_max_body_size 11m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml text/plain text/csv;
+
+    include /etc/nginx/snippets/security-headers.conf;
+
+    location /api/ {
+        proxy_pass http://api:5000;
+        proxy_http_version 1.1;
+        # nginx sends HSTS for the whole site; drop the API's own copy so there is one header.
+        proxy_hide_header Strict-Transport-Security;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # The API trusts one proxy (TRUST_PROXY=true): the last address is the real client.
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Big imports and month-end jobs can take a while (NFR-02: 5,000 rows under 60 s).
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
+    }
+
+    # Vite's hashed bundles never change under the same name.
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # The single-page app: every other path loads index.html, always fresh.
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}

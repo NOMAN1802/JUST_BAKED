@@ -13,6 +13,7 @@
     "test": "turbo run test",
     "check": "turbo run lint typecheck test build",
     "e2e": "pnpm --filter @jb/e2e e2e",
+    "prod": "docker compose --env-file .env.production -f docker-compose.prod.yml",
     "db:generate": "turbo run db:generate",
     "db:migrate": "pnpm --filter @jb/db db:migrate",
     "db:up": "docker compose up -d postgres",

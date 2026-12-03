@@ -7,5 +7,6 @@ export default defineConfig({
   target: 'node22',
   outDir: 'dist',
   clean: true,
-  noExternal: [/^@jb\//],
+  // Every npm package stays external (see apps/api/tsdown.config.ts).
+  deps: { neverBundle: true, alwaysBundle: [/^@jb\//] },
 });

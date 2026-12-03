@@ -1,0 +1,18 @@
+# Keep the build context small and free of secrets and local state.
+**/node_modules
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+**/coverage
+**/playwright-report
+**/test-results
+packages/db/src/generated
+.env
+.env.*
+backups
+ops/nginx/certs
+Doc
+.git
+.github
+.claude
+**/*.log
