@@ -6,19 +6,21 @@ export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
   .max(128, 'Password is too long')
+  // bcrypt reads only the first 72 bytes; longer would silently ignore the rest.
+  .refine((v) => new TextEncoder().encode(v).length <= 72, 'Password is too long')
   .regex(/[A-Za-z]/, 'Password needs a letter')
   .regex(/\d/, 'Password needs a number');
 
 /** FR-USR-06: log in with username or email. */
 export const loginSchema = z.object({
-  login: z.string().trim().min(1, 'Enter your username or email'),
-  password: z.string().min(1, 'Enter your password'),
+  login: z.string().trim().min(1, 'Enter your username or email').max(254),
+  password: z.string().min(1, 'Enter your password').max(128),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1),
+    currentPassword: z.string().min(1).max(128),
     newPassword: passwordSchema,
   })
   .refine((v) => v.currentPassword !== v.newPassword, {

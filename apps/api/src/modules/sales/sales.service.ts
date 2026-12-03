@@ -711,7 +711,11 @@ export const getRun = async (id: string): Promise<SalesRunDetailDto> => {
 export const errorRowsCsv = async (id: string) => {
   const run = await getRun(id);
   const headers = [...new Set(run.errorRows.flatMap((r) => Object.keys(r.values)))];
-  const q = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  // NFR-05: a cell starting = + - @ (or tab/CR) would run as a formula in Excel; prefix it with '.
+  const q = (raw: string) => {
+    const v = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  };
   return [
     [...headers, 'errors'].map(q).join(','),
     ...run.errorRows.map((r) =>

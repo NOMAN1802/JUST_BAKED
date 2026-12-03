@@ -104,6 +104,7 @@ export const varianceQuerySchema = z.object({
   from: isoDateSchema,
   to: isoDateSchema,
   foodItemId: z.uuid().optional(),
+  kitchenId: z.uuid().optional(),
 });
 export type VarianceQuery = z.input<typeof varianceQuerySchema>;
 

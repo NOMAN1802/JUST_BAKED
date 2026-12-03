@@ -311,6 +311,10 @@ describe('oil batches (FR-OIL)', () => {
     ).toBe(403);
     const inbox = (await api().get('/api/v1/approvals').set(bearer(boss))).body.data;
     expect(inbox.map((i: { kind: string }) => i.kind)).toContain('oil_close');
+    // Only "approve" or "reject": anything else is refused, not taken as a rejection.
+    expect(
+      (await api().post(`/api/v1/oil-batches/${b.id}/close/maybe`).set(bearer(boss))).status,
+    ).toBe(404);
     const done = await api().post(`/api/v1/oil-batches/${b.id}/close/approve`).set(bearer(boss));
     expect(done.body.data).toMatchObject({ status: 'closed', netCost: '2400.00' });
     expect(done.body.data.links[0].allocatedCost).toBe('2400.00');

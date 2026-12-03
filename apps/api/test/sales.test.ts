@@ -200,6 +200,19 @@ describe('sales files (FR-SAL-02/04/05/09)', () => {
     expect(csv.text).toContain('sale_date ""31/02/2026"" is not a DD/MM/YYYY date');
   });
 
+  it('NFR-05: the error file neutralises spreadsheet formulas', async () => {
+    await makeBurgers();
+    const res = await importCsv(
+      `${srsFile()}\r\n31/02/2026,10:00,R-9,1,CB-01,=1+2,two,180,0,360,@SUM(A1)`,
+    );
+    const csv = await api()
+      .get(`/api/v1/sales/runs/${res.body.data.id}/errors.csv`)
+      .set(bearer(boss));
+    expect(csv.text).toContain(",'=1+2,");
+    expect(csv.text).toContain("'@SUM(A1)");
+    expect(csv.text).not.toMatch(/,=1\+2,/);
+  });
+
   it('SRS 8.2: other column names import with a saved column map; a missing column is refused', async () => {
     await makeBurgers();
     const file = ['Date,Bill,Code,Qty,Total', `${dmy},B-1,CB-01,3,540`].join('\n');

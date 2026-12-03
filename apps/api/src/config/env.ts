@@ -12,7 +12,11 @@ const envSchema = z
     /** Absolute refresh-session lifetime in hours; idle timeout comes from settings. */
     REFRESH_TTL_HOURS: z.coerce.number().int().positive().default(12),
     BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
-    TRUST_PROXY: z.coerce.boolean().default(false),
+    /** Behind a reverse proxy (HTTPS ends there). Only "true"/"1" count: z.coerce would read "false" as true. */
+    TRUST_PROXY: z
+      .enum(['true', 'false', '1', '0', ''])
+      .default('false')
+      .transform((v) => v === 'true' || v === '1'),
     /** Shared secret the worker sends to run scheduled jobs (month-end spreading). Unset = disabled. */
     WORKER_TOKEN: z.preprocess(
       (v) => (v === '' ? undefined : v),
@@ -28,12 +32,17 @@ export type Env = z.infer<typeof envSchema>;
 
 let current: Env | undefined;
 
-export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => {
+/** Validates an environment without making it current. */
+export const parseEnv = (source: NodeJS.ProcessEnv): Env => {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     throw new Error(`Invalid environment: ${z.prettifyError(parsed.error)}`);
   }
-  current = parsed.data;
+  return parsed.data;
+};
+
+export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => {
+  current = parseEnv(source);
   return current;
 };
 

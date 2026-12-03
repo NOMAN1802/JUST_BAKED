@@ -109,6 +109,34 @@ describe('report access (SRS 4.12, AT-12)', () => {
   });
 });
 
+describe('kitchen scope (FR-USR-04)', () => {
+  it('a kitchen-restricted role with report access sees only its own kitchen', async () => {
+    const role = await post('/api/v1/roles', admin, {
+      name: 'Kitchen lead',
+      restrictToOwnKitchen: true,
+      permissions: ['reports:view', 'production:view', 'dashboard:view'],
+    });
+    expect(role.status).toBe(201);
+    const home = await db().kitchen.findFirstOrThrow();
+    const other = await db().kitchen.create({
+      data: { code: 'K2', name: 'Second kitchen', branchId: home.branchId },
+    });
+    const lead0 = await createUser('lead', SYSTEM_ROLES.manager, { kitchenId: other.id });
+    await db().user.update({ where: { id: lead0.id }, data: { roleId: role.body.data.id } });
+    const lead = (await loginAs('lead')).token;
+
+    const all = (await get(`/api/v1/reports/production?${q}`, admin)).body.data;
+    expect(all.rows.length).toBeGreaterThan(0);
+    // Asking for the other kitchen does not help: the server forces the user's own.
+    const own = await get(`/api/v1/reports/production?${q}&kitchenId=${home.id}`, lead);
+    expect(own.status).toBe(200);
+    expect(own.body.data.rows).toEqual([]);
+    const variance = await get(`/api/v1/costing/variance?${q}`, lead);
+    expect(variance.body.data).toEqual([]);
+    expect((await get(`/api/v1/costing/variance?${q}`, admin)).body.data.length).toBe(1);
+  });
+});
+
 describe('report content and files (FR-RPT-01..08)', () => {
   it('FR-RPT-01: purchases with landed value and a total', async () => {
     const r = (await get(`/api/v1/reports/purchases?${q}`, admin)).body.data;

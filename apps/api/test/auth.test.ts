@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SYSTEM_ROLES } from '@jb/contracts';
 import { db } from '../src/lib/prisma';
+import { resetRateLimits } from '../src/middlewares/rateLimit';
 import { api, bearer, createUser, loginAs, PASSWORD, resetDb } from './helpers';
 
 const wrongLogin = (login: string) =>
@@ -8,6 +9,7 @@ const wrongLogin = (login: string) =>
 
 describe('auth (FR-USR-06, FR-USR-07)', () => {
   beforeEach(async () => {
+    resetRateLimits();
     await resetDb();
     await createUser('admin', SYSTEM_ROLES.admin, { email: 'admin@justbaked.test' });
   });
@@ -64,6 +66,47 @@ describe('auth (FR-USR-06, FR-USR-07)', () => {
       data: { lockedUntil: new Date(Date.now() - 1000) },
     });
     await loginAs('admin');
+  });
+
+  it('FR-USR-06: parallel wrong passwords cannot get past the 5-attempt limit', async () => {
+    const res = await Promise.all(Array.from({ length: 12 }, () => wrongLogin('admin')));
+    const statuses = res.map((r) => r.status);
+    // Only the first four claimed attempts are plain failures; every other one is a lockout.
+    expect(statuses.filter((s) => s === 401)).toHaveLength(4);
+    expect(statuses.filter((s) => s === 423)).toHaveLength(8);
+    const user = await db().user.findUniqueOrThrow({ where: { username: 'admin' } });
+    expect(user.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('NFR-05: blocks an IP after 20 failed logins, even for the right password', async () => {
+    for (let i = 0; i < 20; i++) expect((await wrongLogin(`nobody${i}`)).status).toBe(401);
+    const blocked = await api()
+      .post('/api/v1/auth/login')
+      .send({ login: 'admin', password: PASSWORD });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe('TOO_MANY_ATTEMPTS');
+    expect(blocked.headers['retry-after']).toBeDefined();
+    resetRateLimits();
+    await loginAs('admin');
+  });
+
+  it('NFR-05: refuses oversized login fields and request bodies', async () => {
+    const long = await api()
+      .post('/api/v1/auth/login')
+      .send({ login: 'admin', password: 'x'.repeat(129) });
+    expect(long.status).toBe(400);
+    const { token } = await loginAs('admin');
+    const big = await api()
+      .post('/api/v1/purchases')
+      .set(bearer(token))
+      .send({ note: 'x'.repeat(1_100_000) });
+    expect(big.status).toBe(413);
+    // A sales file may be larger (FR-SAL-02): it reaches validation instead of 413.
+    const file = await api()
+      .post('/api/v1/sales/import/preview')
+      .set(bearer(token))
+      .send({ fileName: 'a.csv', content: 'x'.repeat(1_100_000) });
+    expect(file.status).not.toBe(413);
   });
 
   it('resets the failed-login count after a successful login', async () => {

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { auditMeta } from '../../lib/audit';
 import { ok } from '../../lib/http';
-import { authorize } from '../../middlewares/authorize';
+import { authorize, kitchenScopedQuery } from '../../middlewares/authorize';
 import { previousMonth, monthOf } from '@jb/domain';
 import * as costing from './costing.service';
 
@@ -23,9 +23,9 @@ costingRouter.post('/month-end', authorize('settings', 'edit'), async (req, res)
 });
 
 costingRouter.get('/breakdown', authorize('reports', 'view'), async (req, res) => {
-  ok(res, await costing.costBreakdown(req.query as never));
+  ok(res, await costing.costBreakdown(kitchenScopedQuery(req) as never));
 });
 
 costingRouter.get('/variance', authorize('reports', 'view'), async (req, res) => {
-  ok(res, await costing.costVariance(req.query as never));
+  ok(res, await costing.costVariance(kitchenScopedQuery(req) as never));
 });

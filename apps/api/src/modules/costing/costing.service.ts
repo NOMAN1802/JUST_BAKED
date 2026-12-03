@@ -453,6 +453,7 @@ export const costVariance = async (raw: VarianceQuery): Promise<VarianceRow[]> =
       status: 'approved',
       date: { gte: toDate(q.from), lte: toDate(q.to) },
       ...(q.foodItemId ? { foodItemId: q.foodItemId } : {}),
+      ...(q.kitchenId ? { kitchenId: q.kitchenId } : {}),
     },
     // NFR-01: only the columns the list shows; a year is thousands of productions.
     select: {

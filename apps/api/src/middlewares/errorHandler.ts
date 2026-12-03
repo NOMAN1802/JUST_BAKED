@@ -42,6 +42,16 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // Body-parser errors (e.g. 413 when a body is over the limit) carry their own 4xx status.
+  const status = (err as { status?: unknown }).status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    res.status(status).json({
+      success: false,
+      message: status === 413 ? 'The request is too large' : 'Bad request',
+    } satisfies ApiError);
+    return;
+  }
+
   console.error(err);
   res.status(500).json({ success: false, message: 'Something went wrong' } satisfies ApiError);
 };

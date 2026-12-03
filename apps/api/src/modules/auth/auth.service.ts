@@ -98,20 +98,46 @@ export const login = async (input: LoginInput, meta: AuditMeta): Promise<IssuedT
     throw locked(Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000));
   }
 
-  if (!(await bcrypt.compare(input.password, user.passwordHash))) {
-    const [maxFails, lockMinutes] = await Promise.all([
-      getSetting('auth.maxFailedLogins'),
-      getSetting('auth.lockMinutes'),
-    ]);
-    const fails = user.failedLoginCount + 1;
+  const [maxFails, lockMinutes] = await Promise.all([
+    getSetting('auth.maxFailedLogins'),
+    getSetting('auth.lockMinutes'),
+  ]);
+  // FR-USR-06: claim this attempt atomically, and only while the account is not locked, before
+  // checking the password, so parallel guesses cannot get past the limit (a read-then-write
+  // count lets them all through). The row lock holds until commit, so the count read is ours.
+  const now = new Date();
+  const fails = await db().$transaction(async (tx) => {
+    const claimed = await tx.user.updateMany({
+      where: { id: user.id, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
+      data: { failedLoginCount: { increment: 1 } },
+    });
+    if (claimed.count === 0) return null;
+    const row = await tx.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { failedLoginCount: true },
+    });
+    return row.failedLoginCount;
+  });
+  if (fails === null) {
+    // Locked by a parallel attempt after the check above.
+    await writeAudit(db(), failMeta, {
+      action: 'login_failed',
+      entity: 'auth',
+      entityId: user.id,
+      newValue: { reason: 'locked' },
+    });
+    throw locked(lockMinutes);
+  }
+  // Past the limit, a parallel attempt has used the last try: lock without checking.
+  if (fails > maxFails || !(await bcrypt.compare(input.password, user.passwordHash))) {
     const lock = fails >= maxFails;
     await db().$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id: user.id },
-        data: lock
-          ? { failedLoginCount: 0, lockedUntil: new Date(Date.now() + lockMinutes * 60_000) }
-          : { failedLoginCount: fails },
-      });
+      // The count is already claimed above; writing it back could undo a parallel claim.
+      if (lock)
+        await tx.user.update({
+          where: { id: user.id },
+          data: { failedLoginCount: 0, lockedUntil: new Date(Date.now() + lockMinutes * 60_000) },
+        });
       await writeAudit(tx, failMeta, {
         action: 'login_failed',
         entity: 'auth',

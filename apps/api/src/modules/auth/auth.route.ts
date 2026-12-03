@@ -4,6 +4,7 @@ import { env } from '../../config/env';
 import { auditMeta } from '../../lib/audit';
 import { ok, parse } from '../../lib/http';
 import { authenticate } from '../../middlewares/authenticate';
+import { failureLimit } from '../../middlewares/rateLimit';
 import * as auth from './auth.service';
 
 export const REFRESH_COOKIE = 'jb_rt';
@@ -28,7 +29,10 @@ const sendTokens = (res: Response, tokens: auth.IssuedTokens) => {
 
 export const authRouter = Router();
 
-authRouter.post('/login', async (req, res) => {
+/** NFR-05: per-IP cap on failed logins (password spraying across accounts; bcrypt load). */
+const loginLimit = failureLimit({ max: 20, windowMs: 15 * 60_000 });
+
+authRouter.post('/login', loginLimit, async (req, res) => {
   sendTokens(res, await auth.login(parse(loginSchema, req.body), auditMeta(req)));
 });
 

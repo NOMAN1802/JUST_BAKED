@@ -26,6 +26,12 @@ export const kitchenScope = (req: Request): string | null => {
   return auth.kitchenId;
 };
 
+/** FR-USR-04: the query string with kitchenId forced to the user's own kitchen when restricted. */
+export const kitchenScopedQuery = (req: Request): Record<string, unknown> => {
+  const kitchenId = kitchenScope(req);
+  return kitchenId ? { ...req.query, kitchenId } : { ...req.query };
+};
+
 /** Passes when the user holds any one of the permissions (e.g. stock views for buyers and counters). */
 export const authorizeAny =
   (...keys: `${Module}:${Action}`[]): RequestHandler =>

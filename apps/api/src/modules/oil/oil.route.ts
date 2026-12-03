@@ -3,9 +3,16 @@ import { idSchema, reasonSchema } from '@jb/contracts';
 import { auditMeta } from '../../lib/audit';
 import { idParam, ok, parse } from '../../lib/http';
 import { authorize, kitchenScope } from '../../middlewares/authorize';
+import { AppError } from '../../utils/AppError';
 import * as oil from './oil.service';
 
 /** FR-OIL: shared reusable ingredients. Kitchen staff work in their own kitchen (FR-USR-04). */
+/** The decision in the URL: only "approve" or "reject" (anything else is not a route). */
+const isApprove = (decision: unknown) => {
+  if (decision !== 'approve' && decision !== 'reject') throw AppError.notFound('Page');
+  return decision === 'approve';
+};
+
 export const oilRouter = Router();
 
 oilRouter.get('/', authorize('oilBatches', 'view'), async (req, res) => {
@@ -82,7 +89,7 @@ oilRouter.post(
   authorize('oilBatches', 'approve'),
   async (req, res) => {
     const issueId = idSchema.parse(req.params.issueId);
-    const approve = req.params.decision === 'approve';
+    const approve = isApprove(req.params.decision);
     ok(
       res,
       await oil.decideTopUp(
@@ -115,7 +122,7 @@ oilRouter.post('/:id/close', authorize('oilBatches', 'edit'), async (req, res) =
 });
 
 oilRouter.post('/:id/close/:decision', authorize('oilBatches', 'approve'), async (req, res) => {
-  const approve = req.params.decision === 'approve';
+  const approve = isApprove(req.params.decision);
   const reason = approve ? null : parse(reasonSchema, req.body).reason;
   ok(
     res,

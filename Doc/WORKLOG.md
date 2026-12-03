@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and its speed fixes are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: security review.
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes are on `main` (`cf06972`). The NFR-05 security review and its fixes are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: backups and a restore drill.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,9 +21,9 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live: load test done (NFR-01/02); security, backups, Playwright, deploy to go    | –         | 🔄 in progress |
+| 10    | Hardening and go-live: load test and security review done; backups, Playwright, deploy to go     | `cf06972` | 🔄 in progress |
 
-**Checks:** `pnpm check` is green (23/23 tasks). Tests: 64 domain, 116 API integration, 3 reports, 3 UI (26/26 tasks). Phases 5–9 were checked in the browser.
+**Checks:** `pnpm check` is green (26/26 tasks). Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
 
 ---
 
@@ -266,6 +266,35 @@ pnpm dev
   Timings on this laptop swing up to 2× between runs, because Postgres runs in Docker on the same machine.
 - **Behaviour change:** in a sales import, a finished item's low-stock alert is checked once, on the final balance, not after every line.
 
+### Phase 10 (in progress): Security review (NFR-05, FR-USR-04/06, FR-AUD-01)
+
+- **Checked and fine:**
+  - Every route under `/api/v1` is behind `authenticate` and `authorize`, except health, login, refresh and the worker's `/internal` routes, which need the worker token (compared in constant time).
+  - Raw SQL is parameterised. `Prisma.raw` only takes column names fixed in code.
+  - Access tokens are HS256 only, with an issuer. Sessions are checked in the database on every request, refresh tokens rotate, and changing or resetting a password ends the other sessions.
+  - Passwords use bcrypt. A wrong password and an unknown user take the same time and get the same message.
+  - The refresh cookie is httpOnly, sameSite strict, limited to `/api/v1/auth` and secure in production.
+  - Helmet is on (HSTS and the other security headers), CORS allows only the listed origins, and a 500 never shows internals.
+  - The web keeps the access token in memory, not in localStorage. A logo SVG is only shown through `<img>`, and PDFs embed only PNG or JPEG.
+  - No secrets are tracked in git.
+  - `pnpm audit --prod` reports one moderate advisory: `uuid` < 11.1.1, through exceljs. It only affects v3/v5/v6 called with a `buf` argument; exceljs uses v4, so it can't be reached. Recheck when exceljs updates.
+- **Fixed:**
+  - **Lockout race (FR-USR-06):** parallel wrong passwords each read the same failed-login count, so many guesses got through before the lock. Each attempt now claims a try with an atomic increment, and only while the account isn't locked. A test fires 12 at once: 4 fail, 8 are locked out.
+  - **Login flooding:** more than 20 failed logins from one IP in 15 minutes now get 429 for the rest of the window (`middlewares/rateLimit.ts`, in memory, counts only failures).
+  - **Input sizes:**
+    - Login fields have a maximum length.
+    - New passwords may be at most 72 bytes, because bcrypt ignores anything after that.
+    - JSON bodies are limited to 1 MB, except sales file imports (10 MB). An oversized body gets 413 instead of 500.
+  - **`TRUST_PROXY=false` turned proxy trust on**, because `z.coerce.boolean` reads any non-empty string as true. Only `true` or `1` turn it on now. Otherwise a client could fake its IP in the audit log and the rate limit.
+  - **Kitchen scope (FR-USR-04):** reports, the dashboard, the cost breakdown and the cost variance now force a kitchen-restricted user's own kitchen, whatever the query asks for. The built-in roles were already safe; this covers custom roles with report access. The cost variance gained a `kitchenId` filter.
+  - **Oil approvals:** the decision in the URL must be `approve` or `reject`. Before, any other word counted as a reject.
+  - **CSV formula injection:** cells in the sales error file that start with `=`, `+`, `-`, `@`, tab or CR get a leading `'`.
+- **Left as is:**
+  - A locked account answers 423 while an unknown user answers 401, which shows the account exists. FR-USR-06 asks for a clear "locked" message, and the IP limit caps how many names can be tried.
+  - An xlsx upload could be a zip bomb, but only a signed-in user with import rights can send one, and the 10 MB limit applies first.
+  - "API keys encrypted at rest" applies once the real `SalesAdapter` stores the sales app's key. It must be encrypted then.
+  - HTTPS ends at nginx in the production Compose file (next step). Set `TRUST_PROXY=true` and `NODE_ENV=production` there.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -296,7 +325,7 @@ Scope (plan section 7):
 
 - ~~NFR-01/02 load test~~ done; see "Phase 10 (in progress): Load test" above.
 - Backups and a restore drill (NFR-07).
-- Security review (NFR-05).
+- ~~Security review (NFR-05)~~ done; see "Phase 10 (in progress): Security review" above.
 - Playwright tests for AT-01…12.
 - Production Docker Compose (api, worker, web, nginx, HTTPS).
 - User manual and UAT.
@@ -304,7 +333,8 @@ Scope (plan section 7):
 Things to remember:
 
 - **Rerun the load test** after any change to the dashboard, reports, daily sheets or sales posting: `pnpm --filter @jb/api perf --reuse`.
-- **Sales app:** the real `SalesAdapter` still waits for the client's API docs.
+- **Sales app:** the real `SalesAdapter` still waits for the client's API docs. When it stores an API key, encrypt it at rest (NFR-05).
+- **Login rate limit** is in memory: if the API ever runs as more than one process, move it to Postgres or Redis.
 
 ## Phase 9 plan notes (done): Dashboard and reports
 

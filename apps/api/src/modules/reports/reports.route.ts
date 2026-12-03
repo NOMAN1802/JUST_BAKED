@@ -4,7 +4,7 @@ import { toPdf, toXlsx } from '@jb/reports';
 import { ok, parse } from '../../lib/http';
 import { db } from '../../lib/prisma';
 import { getSetting } from '../../lib/settings';
-import { authorize } from '../../middlewares/authorize';
+import { authorize, kitchenScopedQuery } from '../../middlewares/authorize';
 import type { AuthContext } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { dashboard } from './dashboard.service';
@@ -67,17 +67,17 @@ reportsRouter.get('/', authorize('reports', 'view'), (req, res) => {
 
 /** FR-DSH-01..04: the Admin dashboard. */
 reportsRouter.get('/dashboard', authorize('dashboard', 'view'), async (req, res) => {
-  ok(res, await dashboard(req.query as never, req.auth!));
+  ok(res, await dashboard(kitchenScopedQuery(req) as never, req.auth!));
 });
 
 reportsRouter.get('/:key', authorize('reports', 'view'), async (req, res) => {
-  ok(res, await run(String(req.params.key), req.query, req.auth!));
+  ok(res, await run(String(req.params.key), kitchenScopedQuery(req), req.auth!));
 });
 
 /** FR-RPT-08 / SRS 8.4: Excel or A4 PDF with company name, logo, title, filters, print date and pages. */
 reportsRouter.get('/:key/export', authorize('reports', 'export'), async (req, res) => {
   const format = req.query.format === 'pdf' ? 'pdf' : 'xlsx';
-  const r = await run(String(req.params.key), req.query, req.auth!);
+  const r = await run(String(req.params.key), kitchenScopedQuery(req), req.auth!);
   const table = {
     title: r.definition.title,
     companyName: String(await getSetting('company.name')),
