@@ -3,3 +3,5 @@ dist
 coverage
 Doc/*.pdf
 packages/db/src/generated
+playwright-report
+test-results

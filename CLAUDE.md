@@ -24,6 +24,7 @@ with true FIFO cost and margin. **The spec is the source of truth:** `Doc/Just_B
 | `apps/api`           | Express 5 REST API, `/api/v1`, modules in `src/modules/<name>/` | contracts, domain, db, reports |
 | `apps/web`           | React 19 + Vite + Tailwind v4 + RTK Query                       | contracts, ui                  |
 | `apps/worker`        | Scheduled jobs (sales sync, month-end spreading)                | contracts, domain, db          |
+| `apps/e2e`           | Playwright browser tests for SRS 10.1 AT-01…12 (own DB + ports) | contracts, db                  |
 
 ## Never
 
@@ -73,4 +74,5 @@ pnpm db:seed          # roles, settings, org, first Admin (needs SEED_ADMIN_PASS
 pnpm dev              # web :5173, api :5000, worker
 pnpm check            # lint + typecheck + test + build (must be green; API tests need `pnpm db:up`)
 pnpm --filter @jb/domain test
+pnpm e2e              # Playwright AT-01…12 in Chrome (needs `pnpm db:up`; own DB justbaked_e2e, ports 5100/5174)
 ```

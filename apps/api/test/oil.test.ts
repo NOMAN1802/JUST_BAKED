@@ -365,16 +365,13 @@ describe('oil batches (FR-OIL)', () => {
       .set(bearer(admin))
       .send({ reason: 'Testing it' });
     expect(reverse.body.code).toBe('BATCH_CLOSED');
-    const late = await api()
-      .post('/api/v1/production')
-      .set(bearer(cook))
-      .send({
-        date: today,
-        foodItemId: ids.fast,
-        batches: '1',
-        actualOutput: '1',
-        oilBatchId: b.id,
-      });
+    const late = await api().post('/api/v1/production').set(bearer(cook)).send({
+      date: today,
+      foodItemId: ids.fast,
+      batches: '1',
+      actualOutput: '1',
+      oilBatchId: b.id,
+    });
     expect(late.body.code).toBe('BATCH_NOT_OPEN');
   });
 });

@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: Playwright tests for AT-01…12.
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are done (worktree branch `claude/log-review-416a2c`, not committed yet). Next in Phase 10: production Docker Compose, then the user manual and UAT.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,9 +21,9 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live: load test, security review, backups done; Playwright, deploy, UAT to go   | `950c943` | 🔄 in progress |
+| 10    | Hardening and go-live: load test, security, backups, Playwright done; deploy, UAT to go           | `c9c9f23` | 🔄 in progress |
 
-**Checks:** `pnpm check` is green (26/26 tasks). Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
+**Checks:** `pnpm check` is green (28/28 tasks). `pnpm e2e` passes: 10 browser tests covering AT-01…12, in about 2 minutes. Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
 
 ---
 
@@ -254,16 +254,17 @@ pnpm dev
   - The **sales import** posts per item. `consumeFinishedMany` (in `finished.service.ts`) takes one item's lines in file order with one lock, one lot read and one bulk ledger write, then all sales lines are written in bulk. Returns still go back as a lot at their place in the file. A new test checks FIFO across lots with a return in between.
 - **Last run: 62/62 within target.**
 
-  | Check | Result |
-  | --- | --- |
-  | Dashboard, 12 months | 0.7–0.9 s |
-  | Dashboard, 30 days | 0.2 s |
-  | Slowest list screen (production options) | 0.6 s |
+  | Check                                      | Result      |
+  | ------------------------------------------ | ----------- |
+  | Dashboard, 12 months                       | 0.7–0.9 s   |
+  | Dashboard, 30 days                         | 0.2 s       |
+  | Slowest list screen (production options)   | 0.6 s       |
   | Slowest 12-month report (production-usage) | about 1.1 s |
-  | 30 users at once | 0.9–1.3 s |
-  | 5,000-row CSV import | 10–28 s |
+  | 30 users at once                           | 0.9–1.3 s   |
+  | 5,000-row CSV import                       | 10–28 s     |
 
   Timings on this laptop swing up to 2× between runs, because Postgres runs in Docker on the same machine.
+
 - **Behaviour change:** in a sales import, a finished item's low-stock alert is checked once, on the final balance, not after every line.
 
 ### Phase 10 (in progress): Security review (NFR-05, FR-USR-04/06, FR-AUD-01)
@@ -313,6 +314,32 @@ pnpm dev
 - **`docker-compose.yml` now pins `name: just_baked`**, so a worktree uses the same Postgres container and volume as the main checkout. `pnpm db:up` from a worktree no longer creates an empty database. An orphan volume from before, `log-review-416a2c_pgdata`, can be deleted by hand.
 - **Still to do at go-live:** copy `./backups` off the server every day (the client must say where), keep the production DB password out of the compose file, and run the drill on the production server.
 
+### Phase 10 (in progress): Browser acceptance tests (SRS 10.1, AT-01…12)
+
+- **New package `apps/e2e` (`@jb/e2e`), Playwright 1.65.** Run it with `pnpm e2e` (Postgres must be up). Use `pnpm --filter @jb/e2e e2e:ui` to watch the tests run.
+- **Its own stack:**
+  - Database `justbaked_e2e`, created and migrated by the global setup. Set `DATABASE_URL_E2E` to change it.
+  - API on :5100 and Vite on :5174, so `pnpm dev` and the dev database are never touched.
+  - It uses the installed Google Chrome (`channel: 'chrome'`), so there is no browser download.
+- **How a test works:**
+  - Each test empties the database, reseeds reference data and creates four users: `admin`, `boss` (Manager), `store` (Store Keeper) and `cook` (Kitchen Staff, with a kitchen). Tests run one at a time.
+  - Master data is written straight to the database (`src/scenario.ts`). Earlier documents go through the REST API, so they pass the real rules.
+  - The step under test is done on screen, and the result is checked on screen. Each role gets its own browser session (`signIn(user)`).
+- **Coverage:**
+  - `production.spec.ts`: AT-01, AT-03 and AT-07 in one test, and AT-04.
+  - `purchases.spec.ts`: AT-02.
+  - `oil.spec.ts`: AT-05 and AT-06.
+  - `alerts.spec.ts`: AT-08.
+  - `sales.spec.ts`: AT-09 and AT-10.
+  - `leftovers.spec.ts`: AT-11.
+  - `access.spec.ts`: AT-12.
+  - All 10 tests passed on the first full run. They found no app bugs, only locator fixes in the tests.
+- **CI:** a new `e2e` job runs after `check`, with its own Postgres service, and uploads the report and traces when it fails.
+- **Small changes elsewhere:**
+  - `apps/web/vite.config.ts` reads `API_PROXY_TARGET`; the default is still :5000.
+  - `playwright-report/` and `test-results/` are git- and prettier-ignored.
+  - `apps/api/test/oil.test.ts` and this log were reformatted, because `pnpm format:check` had flagged them.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -344,7 +371,7 @@ Scope (plan section 7):
 - ~~NFR-01/02 load test~~ done; see "Phase 10 (in progress): Load test" above.
 - ~~Backups and a restore drill (NFR-07)~~ done; see "Phase 10 (in progress): Backups and restore drill" above.
 - ~~Security review (NFR-05)~~ done; see "Phase 10 (in progress): Security review" above.
-- Playwright tests for AT-01…12.
+- ~~Playwright tests for AT-01…12~~ done; see "Phase 10 (in progress): Browser acceptance tests" above.
 - Production Docker Compose (api, worker, web, nginx, HTTPS).
 - User manual and UAT.
 

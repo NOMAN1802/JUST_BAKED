@@ -11,3 +11,6 @@ packages/db/src/generated/
 *.log
 # NFR-07 database backups (pnpm db:backup): copy them off this machine, never commit them
 backups/
+# Playwright output (pnpm e2e)
+playwright-report/
+test-results/
