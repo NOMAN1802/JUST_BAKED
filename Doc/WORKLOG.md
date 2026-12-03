@@ -73,7 +73,7 @@ pnpm dev
 - Monorepo layout:
   - Apps: `apps/web` (React 19, Vite 8, Tailwind 4, RTK Query), `apps/api` (Express 5), `apps/worker`.
   - Packages: `contracts`, `domain`, `db` (Prisma 7 + Postgres 16), `ui`, `config`.
-- CI in `.github/workflows/ci.yml`, running against a Postgres service.
+- CI in `.github/workflows/ci.yml`, running against a Postgres service. (Removed on 3 Dec 2026 at the owner's request: GitHub runs no checks. Run `pnpm check`, and `pnpm e2e` when screens change, before pushing.)
 - ADR-001: PostgreSQL instead of MongoDB, for row locks, exact decimals and ledgers.
 
 ### Phase 1: Domain engine (`packages/domain`)
