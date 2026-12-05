@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is on `main` (`c71e5d0`). The user manual (`Doc/USER_MANUAL.md`) is drafted, not committed yet. Next in Phase 10: UAT, then go-live on the client's server once hosting and the domain are known.
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is on `main` (`c71e5d0`). The user manual (`Doc/USER_MANUAL.md`) and the Costing access fix are on `main` (`40b4bd1`). The code is pushed to GitHub (`origin`, `main` at `ac207ac`); the CI workflow was removed at the owner's request, so run `pnpm check` locally before pushing. Next in Phase 10: UAT, then go-live on the client's server once hosting and the domain are known.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,7 +21,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose, manual; UAT to go  | `c71e5d0` | 🔄 in progress |
+| 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose, manual; UAT to go  | `40b4bd1` | 🔄 in progress |
 
 **Checks:** `pnpm check` is green (28/28 tasks). `pnpm e2e` passes: 10 browser tests covering AT-01…12, in about 2 minutes. Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
 
@@ -334,7 +334,7 @@ pnpm dev
   - `leftovers.spec.ts`: AT-11.
   - `access.spec.ts`: AT-12.
   - All 10 tests passed on the first full run. They found no app bugs, only locator fixes in the tests.
-- **CI:** a new `e2e` job runs after `check`, with its own Postgres service, and uploads the report and traces when it fails.
+- **CI:** an `e2e` job was added to CI; it went when the CI workflow was removed (3 Dec 2026). Run `pnpm e2e` locally when screens change.
 - **Small changes elsewhere:**
   - `apps/web/vite.config.ts` reads `API_PROXY_TARGET`; the default is still :5000.
   - `playwright-report/` and `test-results/` are git- and prettier-ignored.
@@ -378,7 +378,7 @@ pnpm dev
   - The worker: its catch-up jobs ran against the API.
   - Restarts (NFR-06): the API stops in 1 s, and after `kill -9` it restarted on its own and came back healthy.
   - Backups (NFR-07): a backup and the restore drill inside the stack verified 58 tables and 217 rows.
-- **CI:** a new `docker` job builds all four images after `check` and pushes nothing.
+- **CI:** a `docker` job that built all four images was added; it went when the CI workflow was removed (3 Dec 2026). Build locally with `pnpm prod build` after Dockerfile changes.
 - **Not done:** Let's Encrypt needs a real domain, so it is untested. Off-site backup copies wait for the client.
 
 ### Phase 10 (in progress): User manual
