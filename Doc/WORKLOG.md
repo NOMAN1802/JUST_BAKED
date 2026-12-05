@@ -23,7 +23,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
 | 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose, manual; UAT to go  | `40b4bd1` | 🔄 in progress |
 
-**Checks:** `pnpm check` is green (28/28 tasks). `pnpm e2e` passes: 10 browser tests covering AT-01…12, in about 2 minutes. Tests: 64 domain, 123 API integration, 3 reports, 3 UI. Phases 5–9 were checked in the browser.
+**Checks:** `pnpm check` is green (28/28 tasks). `pnpm e2e` passes: 10 browser tests covering AT-01…12, in about 2 minutes. Tests: 64 domain, 135 API integration, 3 reports, 3 UI (5 Dec 2026, with the purchase attachment). Phases 5–9 were checked in the browser.
 
 ---
 
@@ -406,6 +406,19 @@ pnpm dev
   - The whole sequence was run once as a temporary Playwright spec on one `justbaked_e2e` database, in the checklist's order, using the real files in `Doc/uat/` (5 Dec 2026). The kitchen screens, closing both oil batches, the leftover and the sales import and mapping were done on screen; the other records went through the API. It passed on the first run in 2.9 minutes: every expected figure held. The spec was then deleted, because `pnpm e2e` already covers each test on its own.
   - Not covered by that run: Part A done by hand on the setup screens (the spec wrote master data to the database), and the bell itself (the spec counted the store keeper's low-stock notifications in the database).
 
+### Phase 10 (in progress): Purchase attachment (FR-PUR-01)
+
+- **What:** one optional file per purchase (the supplier's invoice or receipt), the last missing piece of FR-PUR-01.
+- **db:** `purchase_attachments` (migration `20261205080627_purchase_attachment`): `purchaseId` unique, cascade delete with a discarded draft, the file kept in Postgres as `bytea` so the backups (NFR-07) already include it.
+- **contracts:** `PURCHASE_ATTACHMENT_TYPES` (PDF, JPEG, PNG), `PURCHASE_ATTACHMENT_MAX_BYTES` (5 MB), `purchaseAttachmentInputSchema` (file name + base64), `PurchaseDto.attachment` (name, type, size, who, when; never the bytes).
+- **api:** `GET/PUT/DELETE /purchases/:id/attachment`.
+  - GET needs `purchases:view` and sends the file inline with `Cache-Control: private, no-store`.
+  - PUT and DELETE need `purchases:edit` and follow the purchase's own edit rules (draft or rejected, creator or Admin; BR-13). They hold the status with an `updateMany` claim, so a submit cannot slip in between.
+  - The type comes from the file's first bytes, not its name or the browser. The file name is cleaned. The audit row holds the file details only.
+  - The route gets an 8 MB JSON limit (5 MB as base64), like the sales import's own limit.
+- **web:** an "Attachment (optional)" picker on the purchase form, uploaded after the purchase saves (if the upload fails, the purchase is kept and not sent). An Attachment card on the purchase page with Open (new tab), Replace and Remove. `lib/files.ts` holds the shared base64 reader, which the sales import now uses too.
+- **Tests:** 10 API tests in `purchaseAttachment.test.ts`: open and headers; type sniffing; the 5 MB limit; replace and remove; locked after submit or approve and open again after a rejection; who may do what; audit; cascade. A temporary Playwright spec checked the screens (form, card, Open, Replace, Remove, the Manager's read-only view) and was then deleted.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -518,7 +531,6 @@ Things to remember:
 
 - Purchase form: its unit dropdown has the same loose binding that was fixed in the recipe form. It shows the right unit today only because the base unit is listed first.
 
-- The optional purchase attachment (FR-PUR-01) isn't built yet.
 - Date pickers use the browser's own format (mm/dd/yyyy on this machine). Consider a DD/MM/YYYY picker.
 - `JWT_REFRESH_SECRET` in `.env.example` is unused and can be removed.
 - The production API image is about 850 MB. Most of it is Prisma's CLI, engines and Studio, plus TypeScript, which pnpm installs as optional peers of `@prisma/client`; the API doesn't need them at run time. Trim them once there is time to test it.

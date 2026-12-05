@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Plus, Send, Trash2 } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { ArrowLeft, Paperclip, Plus, Send, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFieldArray, useForm, useWatch, type FieldValues } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -8,11 +8,13 @@ import type { ZodType } from 'zod';
 import { CHARGE_KINDS, purchaseInputSchema, type MaterialDto, type UnitDto } from '@jb/contracts';
 import { Button, PageHeader, SelectField, TextField, formatMoney, inputClass } from '@jb/ui';
 import { applyFieldErrors, errorMessage } from '@/lib/apiError';
+import { ATTACHMENT_ACCEPT, attachmentProblem, formatBytes, readAsBase64 } from '@/lib/files';
 import { D, fmtQty } from '@/lib/num';
 import { useListMasterQuery } from '@/services/masterApi';
 import {
   useGetPurchaseQuery,
   usePurchaseActionMutation,
+  useSaveAttachmentMutation,
   useSavePurchaseMutation,
 } from '@/services/purchasesApi';
 
@@ -71,6 +73,9 @@ export const PurchaseFormPage = () => {
   const units = (unitsRes?.data ?? []) as unknown as UnitDto[];
   const [save, saveState] = useSavePurchaseMutation();
   const [act, actState] = usePurchaseActionMutation();
+  const [saveAttachment, attachState] = useSaveAttachmentMutation();
+  /** FR-PUR-01: the file to attach when the purchase is saved. */
+  const [file, setFile] = useState<File | null>(null);
 
   const { register, control, handleSubmit, reset, setValue, setError, formState } =
     useForm<FormValues>({
@@ -121,10 +126,30 @@ export const PurchaseFormPage = () => {
 
   const errs = formState.errors as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
+  const pickFile = (f: File | undefined) => {
+    if (!f) return;
+    const problem = attachmentProblem(f);
+    if (problem) toast.error(problem);
+    else setFile(f);
+  };
+
   const onSave = (andSubmit: boolean) =>
     handleSubmit(async (values) => {
       try {
         const saved = await save({ id, body: values as never }).unwrap();
+        if (file) {
+          try {
+            await saveAttachment({
+              id: saved.id,
+              body: { fileName: file.name, content: await readAsBase64(file) },
+            }).unwrap();
+          } catch (e) {
+            // Saved, but not sent: the attachment can be added again on the purchase page.
+            toast.error(`${saved.number} saved as draft, but the attachment was not: ${errorMessage(e)}`);
+            navigate(`/purchases/${saved.id}`);
+            return;
+          }
+        }
         if (andSubmit) {
           await act({ id: saved.id, action: 'submit' }).unwrap();
           toast.success(`${saved.number} sent for approval`);
@@ -161,7 +186,7 @@ export const PurchaseFormPage = () => {
             <Button
               type="submit"
               variant="secondary"
-              loading={saveState.isLoading && !actState.isLoading}
+              loading={(saveState.isLoading || attachState.isLoading) && !actState.isLoading}
             >
               Save draft
             </Button>
@@ -169,6 +194,7 @@ export const PurchaseFormPage = () => {
               icon={<Send className="h-4 w-4" />}
               onClick={onSave(true)}
               loading={actState.isLoading}
+              disabled={saveState.isLoading || attachState.isLoading}
             >
               Save and send for approval
             </Button>
@@ -199,6 +225,47 @@ export const PurchaseFormPage = () => {
           {...register('invoiceNo')}
         />
         <TextField label="Note" error={errs.note?.message} {...register('note')} />
+        <div className="sm:col-span-2 lg:col-span-4">
+          <p className="mb-1 text-sm font-medium text-slate-700">Attachment (optional)</p>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 font-semibold text-slate-700 hover:border-brand focus-within:ring-2 focus-within:ring-brand">
+              <Paperclip className="h-4 w-4" />
+              {file ? 'Choose another file' : 'Choose file'}
+              <input
+                type="file"
+                accept={ATTACHMENT_ACCEPT}
+                className="sr-only"
+                aria-label="Attachment (optional)"
+                onChange={(e) => {
+                  pickFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {file ? (
+              <span className="inline-flex items-center gap-2 text-slate-700">
+                <span className="font-semibold break-all">{file.name}</span>
+                <span className="text-slate-400">{formatBytes(file.size)}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Do not attach this file"
+                  icon={<X className="h-4 w-4" />}
+                  onClick={() => setFile(null)}
+                />
+              </span>
+            ) : existing?.attachment ? (
+              <span className="text-slate-500">
+                Attached: <span className="font-semibold">{existing.attachment.fileName}</span>.
+                A new file replaces it.
+              </span>
+            ) : (
+              <span className="text-slate-400">
+                The supplier’s invoice or receipt: PDF, JPEG or PNG, up to 5 MB.
+              </span>
+            )}
+          </div>
+        </div>
       </section>
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

@@ -19,6 +19,7 @@ import {
   inputClass,
 } from '@jb/ui';
 import { errorMessage } from '@/lib/apiError';
+import { readAsBase64 } from '@/lib/files';
 import { fmtQty } from '@/lib/num';
 import {
   useColumnMappingsQuery,
@@ -32,14 +33,6 @@ const STATUS = {
   duplicate: { label: 'Already imported', tone: 'bg-slate-100 text-slate-500' },
   invalid: { label: 'Error', tone: 'bg-rose-50 text-rose-700' },
 } as const;
-
-const toBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
-    r.onerror = () => reject(new Error('Could not read the file'));
-    r.readAsDataURL(file);
-  });
 
 /** FR-SAL-02, SRS 8.2: upload a CSV or Excel sales file, check every row, then import. */
 export const SalesImportPage = () => {
@@ -69,7 +62,7 @@ export const SalesImportPage = () => {
       toast.error('The file is larger than 7 MB. Split it and import the parts.');
       return;
     }
-    const next = { name: f.name, content: await toBase64(f) };
+    const next = { name: f.name, content: await readAsBase64(f) };
     setFile(next);
     await check(next);
   };

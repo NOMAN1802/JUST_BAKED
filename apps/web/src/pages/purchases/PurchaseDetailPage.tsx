@@ -13,6 +13,7 @@ import {
   useGetPurchaseQuery,
   usePurchaseActionMutation,
 } from '@/services/purchasesApi';
+import { PurchaseAttachmentCard } from './PurchaseAttachmentCard';
 
 /** A purchase with its price tags, landed costs and approval actions. */
 export const PurchaseDetailPage = () => {
@@ -176,6 +177,15 @@ export const PurchaseDetailPage = () => {
               </p>
             </div>
           </section>
+
+          <PurchaseAttachmentCard
+            purchase={p}
+            canChange={
+              ['draft', 'rejected'].includes(p.status) &&
+              (own || isAdmin) &&
+              can('purchases:edit')
+            }
+          />
         </div>
 
         <WorkflowPanel

@@ -14,11 +14,17 @@ export const createApp = (env: Pick<Env, 'CORS_ORIGIN' | 'TRUST_PROXY'>): Expres
   if (env.TRUST_PROXY) app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN.split(','), credentials: true }));
-  // NFR-05: small JSON bodies everywhere; only sales file imports carry a file as base64 (FR-SAL-02).
+  // NFR-05: small JSON bodies everywhere; only sales file imports (FR-SAL-02) and the purchase
+  // attachment (FR-PUR-01, at most 5 MB, so about 6.7 MB as base64) carry a file as base64.
   const fileJson = express.json({ limit: '10mb' });
+  const attachmentJson = express.json({ limit: '8mb' });
   const json = express.json({ limit: '1mb' });
   app.use((req, res, next) =>
-    (req.path.startsWith('/api/v1/sales/import') ? fileJson : json)(req, res, next),
+    (req.path.startsWith('/api/v1/sales/import')
+      ? fileJson
+      : /^\/api\/v1\/purchases\/[^/]+\/attachment$/.test(req.path)
+        ? attachmentJson
+        : json)(req, res, next),
   );
   app.use(cookieParser());
 

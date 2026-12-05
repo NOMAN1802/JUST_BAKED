@@ -445,11 +445,29 @@ model Purchase {
   reversalReason  String?
   lines           PurchaseLine[]
   charges         PurchaseCharge[]
+  attachment      PurchaseAttachment?
 
   @@index([status])
   @@index([date])
   @@index([supplierId])
   @@map("purchases")
+}
+
+/// FR-PUR-01: the optional attachment of a purchase (supplier invoice, receipt), one per purchase.
+/// Kept in the database so the daily backups and the restore drill cover it (NFR-07).
+model PurchaseAttachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  purchaseId   String   @unique @db.Uuid
+  purchase     Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  fileName     String
+  /// application/pdf, image/jpeg or image/png, from the file's content.
+  mimeType     String
+  size         Int
+  data         Bytes
+  uploadedById String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@map("purchase_attachments")
 }
 
 model PurchaseLine {

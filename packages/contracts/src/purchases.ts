@@ -22,6 +22,30 @@ export const purchaseLineInputSchema = z.object({
   unitPrice: decimalString(4, 'Price'),
 });
 
+/** FR-PUR-01: one optional attachment per purchase (supplier invoice or receipt). */
+export const PURCHASE_ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export type PurchaseAttachmentType = (typeof PURCHASE_ATTACHMENT_TYPES)[number];
+export const PURCHASE_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
+
+export const purchaseAttachmentInputSchema = z.object({
+  fileName: z.string().trim().min(1, 'The file needs a name').max(200),
+  /** File content, base64 (at most PURCHASE_ATTACHMENT_MAX_BYTES once decoded). */
+  content: z
+    .string()
+    .min(1, 'The file is empty')
+    .max(Math.ceil(PURCHASE_ATTACHMENT_MAX_BYTES / 3) * 4 + 4, 'The file is larger than 5 MB'),
+});
+export type PurchaseAttachmentInput = z.input<typeof purchaseAttachmentInputSchema>;
+
+export interface PurchaseAttachmentDto {
+  fileName: string;
+  mimeType: PurchaseAttachmentType;
+  /** Bytes. */
+  size: number;
+  uploadedBy: PersonRef;
+  uploadedAt: string;
+}
+
 export const purchaseChargeInputSchema = z.object({
   kind: z.enum(CHARGE_KINDS),
   label: text(80),
@@ -95,6 +119,7 @@ export interface PurchaseDto extends Omit<PurchaseSummaryDto, 'lineCount' | 'fla
   chargesTotal: string;
   lines: PurchaseLineDto[];
   charges: { id: string; kind: ChargeKind; label: string | null; amount: string }[];
+  attachment: PurchaseAttachmentDto | null;
   submittedAt: string | null;
   approvedBy: PersonRef | null;
   approvedAt: string | null;

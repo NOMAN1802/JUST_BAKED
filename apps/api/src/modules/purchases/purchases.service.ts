@@ -1,8 +1,12 @@
 import {
+  PURCHASE_ATTACHMENT_MAX_BYTES,
   priceHistoryQuerySchema,
+  purchaseAttachmentInputSchema,
   purchaseInputSchema,
   purchaseListQuerySchema,
   type PriceHistoryDto,
+  type PurchaseAttachmentInput,
+  type PurchaseAttachmentType,
   type PriceHistoryQuery,
   type PurchaseDto,
   type PurchaseInput,
@@ -38,6 +42,10 @@ const include = {
     orderBy: { lineNo: 'asc' },
   },
   charges: true,
+  // The details only: the file itself is read on its own route.
+  attachment: {
+    select: { fileName: true, mimeType: true, size: true, uploadedById: true, createdAt: true },
+  },
 } satisfies Prisma.PurchaseInclude;
 type PurchaseRow = Prisma.PurchaseGetPayload<{ include: typeof include }>;
 
@@ -49,6 +57,7 @@ export const toPurchaseDto = async (c: Db, p: PurchaseRow): Promise<PurchaseDto>
     p.approvedById,
     p.rejectedById,
     p.reversedById,
+    p.attachment?.uploadedById ?? null,
   ]);
   return {
     id: p.id,
@@ -89,6 +98,15 @@ export const toPurchaseDto = async (c: Db, p: PurchaseRow): Promise<PurchaseDto>
       label: ch.label,
       amount: s(ch.amount),
     })),
+    attachment: p.attachment
+      ? {
+          fileName: p.attachment.fileName,
+          mimeType: p.attachment.mimeType as PurchaseAttachmentType,
+          size: p.attachment.size,
+          uploadedBy: personOf(people, p.attachment.uploadedById)!,
+          uploadedAt: p.attachment.createdAt.toISOString(),
+        }
+      : null,
     createdBy: personOf(people, p.createdById)!,
     createdAt: p.createdAt.toISOString(),
     submittedAt: p.submittedAt?.toISOString() ?? null,
@@ -370,6 +388,106 @@ export const deleteDraftPurchase = async (id: string, auth: AuthContext, meta: A
       oldValue: await toPurchaseDto(tx, p),
     });
   });
+};
+
+// ---- FR-PUR-01: the optional attachment (supplier invoice or receipt).
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/** The type from the file's first bytes; the name and the browser's type are not trusted. */
+const sniffAttachmentType = (b: Buffer): PurchaseAttachmentType | null => {
+  if (b.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  if (b.subarray(0, 8).equals(PNG_SIGNATURE)) return 'image/png';
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  return null;
+};
+
+/** The last part of a path, without control characters. */
+const cleanFileName = (name: string) =>
+  // eslint-disable-next-line no-control-regex
+  (name.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim() ||
+  'attachment';
+
+/** Locks the purchase row and checks it is still editable (draft or rejected). */
+const lockEditable = async (tx: Db, id: string, auth: AuthContext) => {
+  const p = await load(tx, id);
+  assertEditable(p, auth);
+  const { count } = await tx.purchase.updateMany({
+    where: { id, status: { in: ['draft', 'rejected'] } },
+    data: { updatedAt: new Date() },
+  });
+  if (count === 0) throw AppError.conflict('This purchase can no longer be changed', 'NOT_EDITABLE');
+  return p;
+};
+
+const attachmentDetails = (a: { fileName: string; mimeType: string; size: number }) => ({
+  fileName: a.fileName,
+  mimeType: a.mimeType,
+  size: a.size,
+});
+
+/** Adds or replaces the attachment while the purchase can still be edited (BR-13). */
+export const savePurchaseAttachment = async (
+  id: string,
+  raw: PurchaseAttachmentInput,
+  auth: AuthContext,
+  meta: AuditMeta,
+) => {
+  const input = purchaseAttachmentInputSchema.parse(raw);
+  const content = input.content.replace(/\s/g, '');
+  if (!BASE64.test(content) || content.length % 4 !== 0)
+    throw AppError.badRequest('The file could not be read', 'BAD_FILE');
+  const data = Buffer.from(content, 'base64');
+  if (data.length === 0) throw AppError.badRequest('The file is empty', 'BAD_FILE');
+  if (data.length > PURCHASE_ATTACHMENT_MAX_BYTES)
+    throw AppError.badRequest('The file is larger than 5 MB', 'FILE_TOO_LARGE');
+  const mimeType = sniffAttachmentType(data);
+  if (!mimeType)
+    throw AppError.badRequest('Attach a PDF, JPEG or PNG file', 'UNSUPPORTED_FILE');
+  const fileName = cleanFileName(input.fileName);
+
+  return db().$transaction(async (tx) => {
+    const before = await lockEditable(tx, id, auth);
+    const row = { fileName, mimeType, size: data.length, data, uploadedById: auth.userId };
+    await tx.purchaseAttachment.upsert({
+      where: { purchaseId: id },
+      create: { purchaseId: id, ...row },
+      update: { ...row, createdAt: new Date() },
+    });
+    await writeAudit(tx, meta, {
+      action: before.attachment ? 'update' : 'create',
+      entity: 'purchase_attachment',
+      entityId: id,
+      oldValue: before.attachment ? attachmentDetails(before.attachment) : undefined,
+      newValue: attachmentDetails(row),
+    });
+    return toPurchaseDto(tx, await load(tx, id));
+  });
+};
+
+export const removePurchaseAttachment = async (id: string, auth: AuthContext, meta: AuditMeta) =>
+  db().$transaction(async (tx) => {
+    const before = await lockEditable(tx, id, auth);
+    if (!before.attachment) throw AppError.notFound('Attachment');
+    await tx.purchaseAttachment.delete({ where: { purchaseId: id } });
+    await writeAudit(tx, meta, {
+      action: 'delete',
+      entity: 'purchase_attachment',
+      entityId: id,
+      oldValue: attachmentDetails(before.attachment),
+    });
+    return toPurchaseDto(tx, await load(tx, id));
+  });
+
+/** The file itself, for anyone who can view purchases. */
+export const getPurchaseAttachmentFile = async (id: string) => {
+  const a = await db().purchaseAttachment.findUnique({
+    where: { purchaseId: id },
+    select: { fileName: true, mimeType: true, data: true },
+  });
+  if (!a) throw AppError.notFound('Attachment');
+  return { fileName: a.fileName, mimeType: a.mimeType, data: Buffer.from(a.data) };
 };
 
 /** Moves a record between statuses only if nobody else changed it first. */

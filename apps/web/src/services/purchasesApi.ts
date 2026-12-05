@@ -3,6 +3,7 @@ import type {
   PageMeta,
   PriceHistoryDto,
   PriceHistoryQuery,
+  PurchaseAttachmentInput,
   PurchaseDto,
   PurchaseInput,
   PurchaseListQuery,
@@ -51,6 +52,23 @@ export const purchasesApi = baseApi.injectEndpoints({
       transformResponse: (r: ApiSuccess<PurchaseDto>) => r.data,
       invalidatesTags: [...after],
     }),
+    /** FR-PUR-01: add or replace the purchase's attachment. */
+    saveAttachment: build.mutation<PurchaseDto, { id: string; body: PurchaseAttachmentInput }>({
+      query: ({ id, body }) => ({ url: `/purchases/${id}/attachment`, method: 'PUT', body }),
+      transformResponse: (r: ApiSuccess<PurchaseDto>) => r.data,
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: 'Purchase', id },
+        { type: 'Audit', id: 'LIST' },
+      ],
+    }),
+    removeAttachment: build.mutation<PurchaseDto, string>({
+      query: (id) => ({ url: `/purchases/${id}/attachment`, method: 'DELETE' }),
+      transformResponse: (r: ApiSuccess<PurchaseDto>) => r.data,
+      invalidatesTags: (_r, _e, id) => [
+        { type: 'Purchase', id },
+        { type: 'Audit', id: 'LIST' },
+      ],
+    }),
     deletePurchase: build.mutation<null, string>({
       query: (id) => ({ url: `/purchases/${id}`, method: 'DELETE' }),
       invalidatesTags: [...after],
@@ -70,4 +88,6 @@ export const {
   usePurchaseActionMutation,
   useDeletePurchaseMutation,
   usePriceHistoryQuery,
+  useSaveAttachmentMutation,
+  useRemoveAttachmentMutation,
 } = purchasesApi;

@@ -4,8 +4,8 @@ import { store } from '@/app/store';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 
-/** Downloads a file from the API with the user's token (refreshing it once if it expired). */
-export const downloadFile = async (path: string, filename: string): Promise<void> => {
+/** Fetches a file from the API with the user's token (refreshing it once if it expired). */
+const fetchFile = async (path: string): Promise<Blob> => {
   const get = () =>
     fetch(`${BASE}${path}`, {
       credentials: 'include',
@@ -24,8 +24,12 @@ export const downloadFile = async (path: string, filename: string): Promise<void
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
     throw new Error(body?.message ?? 'Download failed');
   }
+  return res.blob();
+};
 
-  const url = URL.createObjectURL(await res.blob());
+/** Downloads a file from the API (reports, templates) under the given name. */
+export const downloadFile = async (path: string, filename: string): Promise<void> => {
+  const url = URL.createObjectURL(await fetchFile(path));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
@@ -33,6 +37,23 @@ export const downloadFile = async (path: string, filename: string): Promise<void
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+};
+
+/**
+ * Opens a file from the API (a purchase attachment: PDF or image) in a new tab. The tab is opened
+ * at once, before the download, so the browser does not block it as a pop-up.
+ */
+export const openFile = async (path: string): Promise<void> => {
+  const tab = window.open('', '_blank');
+  try {
+    const url = URL.createObjectURL(await fetchFile(path));
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
 };
 
 /** Byte-order mark so Excel opens the CSV as UTF-8. */

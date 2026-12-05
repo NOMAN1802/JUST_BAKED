@@ -21,6 +21,34 @@ purchasesRouter.get('/:id', authorize('purchases', 'view'), async (req, res) => 
   ok(res, await purchases.getPurchase(idParam(req)));
 });
 
+/** FR-PUR-01: the optional attachment, served as the file itself. */
+purchasesRouter.get('/:id/attachment', authorize('purchases', 'view'), async (req, res) => {
+  const file = await purchases.getPurchaseAttachmentFile(idParam(req));
+  const ascii = file.fileName.replace(/[^\x20-\x7e]|["\\]/g, '_');
+  res.setHeader('Content-Type', file.mimeType);
+  res.setHeader('Content-Length', String(file.data.length));
+  res.setHeader(
+    'Content-Disposition',
+    `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+  );
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.end(file.data);
+});
+
+purchasesRouter.put('/:id/attachment', authorize('purchases', 'edit'), async (req, res) => {
+  ok(
+    res,
+    await purchases.savePurchaseAttachment(idParam(req), req.body, req.auth!, auditMeta(req)),
+    { message: 'Attachment saved' },
+  );
+});
+
+purchasesRouter.delete('/:id/attachment', authorize('purchases', 'edit'), async (req, res) => {
+  ok(res, await purchases.removePurchaseAttachment(idParam(req), req.auth!, auditMeta(req)), {
+    message: 'Attachment removed',
+  });
+});
+
 purchasesRouter.post('/', authorize('purchases', 'create'), async (req, res) => {
   ok(res, await purchases.createPurchase(req.body, req.auth!, auditMeta(req)), {
     status: 201,

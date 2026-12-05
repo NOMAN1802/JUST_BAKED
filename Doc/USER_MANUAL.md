@@ -83,11 +83,14 @@ Every approved purchase line becomes a **price tag**: a quantity of one material
 1. Pick the **Date**, the **Supplier**, and type the supplier's **Invoice number** (optional) and a **Note** (optional).
 2. Under **Items**, press **Add item** for each material: pick the **Material**, the **Unit**, the **Quantity** and the **Price per unit (৳)**. The amount is worked out for you.
 3. Under **Extra charges**, press **Add charge** for transport, labour and the like. These are shared over the items by value and become part of each item's cost.
-4. Press **Save draft** to finish later, or **Save and send for approval**.
+4. Under **Attachment (optional)**, press **Choose file** to add a photo or scan of the supplier's invoice or receipt: one **PDF, JPEG or PNG** file of up to **5 MB**.
+5. Press **Save draft** to finish later, or **Save and send for approval**.
 
 After saving, the purchase shows the **cost per unit** of each line including charges. A price that differs from the last price paid by more than **10%** is flagged (**One price differs**), so the approver can check it. The purchase gets a number such as `PUR-000123`.
 
 If the Manager **rejects** it, you get a notification with the reason. Open the purchase, press **Edit**, fix it and send it again.
+
+The purchase page shows the attachment under **Attachment**. Anyone who can see the purchase can press **Open** to view it. While the purchase is a draft or has been rejected, the person who entered it (or the Admin) can also **Replace** or **Remove** it, or **Attach file** if there is none. Once it is sent for approval, the attachment is locked with the rest of the purchase.
 
 ### 2.3 Damage
 
@@ -195,7 +198,7 @@ Open a record, check it, and press:
 
 Things to check before approving:
 
-- **Purchases**: prices flagged as different from the last price; the supplier and invoice number.
+- **Purchases**: prices flagged as different from the last price; the supplier and invoice number (press **Open** under **Attachment** to compare with the supplier's invoice).
 - **Production**: the actual output and yield; ingredient lines with a reason (they differ from the recipe).
 - **Stock counts**: large differences.
 - **Oil discards**: the reason given.
