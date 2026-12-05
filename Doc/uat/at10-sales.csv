@@ -1,0 +1,3 @@
+sale_date,sale_time,receipt_no,line_no,item_code,item_name,quantity,unit_price,discount,net_amount,outlet
+DD/MM/YYYY,14:05,R-10240,1,CAKE,Sponge cake,2,180,0,360,Main
+DD/MM/YYYY,14:10,R-10241,1,SC-99,Sponge slice,3,120,0,360,Main

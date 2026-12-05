@@ -7,7 +7,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ## Where we are (3 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is on `main` (`c71e5d0`). The user manual (`Doc/USER_MANUAL.md`) and the Costing access fix are on `main` (`40b4bd1`). The code is pushed to GitHub (`origin`, `main` at `ac207ac`); the CI workflow was removed at the owner's request, so run `pnpm check` locally before pushing. Next in Phase 10: UAT, then go-live on the client's server once hosting and the domain are known.
+**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is on `main` (`c71e5d0`). The user manual (`Doc/USER_MANUAL.md`) and the Costing access fix are on `main` (`40b4bd1`). The code is pushed to GitHub (`origin`, `main` at `ac207ac`); the CI workflow was removed at the owner's request, so run `pnpm check` locally before pushing. The UAT checklist (`Doc/UAT_CHECKLIST.md`) is drafted, not committed yet. Next in Phase 10: the client runs UAT, then go-live on the client's server once hosting and the domain are known.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -393,6 +393,19 @@ pnpm dev
   - Reversals need `delete`, which only the Admin has by default (see Known gaps).
 - If a setting default or a screen label changes, update the manual too.
 
+### Phase 10 (in progress): UAT checklist
+
+- **`Doc/UAT_CHECKLIST.md`**, for the client to run by hand on the UAT server, from a fresh database after `pnpm db:seed`:
+  - Part A: preparation. Three users (`manager1`, `store1`, `cook1` with Main kitchen), a supplier, five materials, three food items and three recipes, all made on screen.
+  - Part B: AT-01…12 as step tables (who, step, expected, tick box), in one sequence on one database: AT-12, AT-02, AT-01/03/07, AT-04, AT-08, AT-05, AT-06, AT-11, AT-09, AT-10.
+  - Part C: a results table, a problem log and the client's sign-off.
+- **Sample sales files:** `Doc/uat/at09-sales.csv` and `at10-sales.csv`. The tester replaces `DD/MM/YYYY` with the test day in Notepad (sales dates have no back-dating limit, but a sale dated before the cakes were made would look odd on the daily sheet).
+- **How the sequence keeps the SRS figures:** each test that would mix stock gets its own material: Butter and Sugar for AT-02, Semolina (limit 25 kg) for AT-08, which uses damage records rather than production to bring stock down. AT-04 is the Sponge cake recipe again on the 5 kg of flour AT-01 leaves, then rejected. AT-06 needs a second 10 kg oil batch, because a batch closes only once. The sales files sell Sponge cake, so nothing is flagged as stock short. Sponge cake stock runs 38 → 35 (waste) → 32 → 27.
+- **How it was checked:**
+  - Every label and message was read from the screen source.
+  - The whole sequence was run once as a temporary Playwright spec on one `justbaked_e2e` database, in the checklist's order, using the real files in `Doc/uat/` (5 Dec 2026). The kitchen screens, closing both oil batches, the leftover and the sales import and mapping were done on screen; the other records went through the API. It passed on the first run in 2.9 minutes: every expected figure held. The spec was then deleted, because `pnpm e2e` already covers each test on its own.
+  - Not covered by that run: Part A done by hand on the setup screens (the spec wrote master data to the database), and the bell itself (the spec counted the store keeper's low-stock notifications in the database).
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).
@@ -427,7 +440,7 @@ Scope (plan section 7):
 - ~~Playwright tests for AT-01…12~~ done; see "Phase 10 (in progress): Browser acceptance tests" above.
 - ~~Production Docker Compose (api, worker, web, nginx, HTTPS)~~ done; see "Phase 10 (in progress): Production Docker Compose" above. Go-live itself waits for the client's server and domain.
 - ~~User manual~~ drafted; see "Phase 10 (in progress): User manual" above.
-- UAT: a checklist from SRS 10.1 AT-01…12 with steps, expected results and a sign-off sheet, run by the client on a UAT server.
+- ~~UAT checklist~~ drafted; see "Phase 10 (in progress): UAT checklist" above. The full sequence passed on one database. Still to do: the client runs it on a UAT server and signs off.
 
 Things to remember:
 
