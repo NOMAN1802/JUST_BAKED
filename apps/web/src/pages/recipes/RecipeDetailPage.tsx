@@ -40,7 +40,7 @@ export const RecipeDetailPage = () => {
   const [act, actState] = useRecipeActionMutation();
   const [copying, setCopying] = useState(false);
 
-  if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading…</p>;
   if (!r) return <p className="text-sm text-danger">{errorMessage(error, 'Recipe not found')}</p>;
   const v = r.version;
   const e = r.estimate;
@@ -58,7 +58,7 @@ export const RecipeDetailPage = () => {
     <>
       <Link
         to="/recipes"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Recipes
       </Link>
@@ -104,19 +104,19 @@ export const RecipeDetailPage = () => {
       />
 
       {!r.active && (
-        <p className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+        <p className="rounded-xl border border-line-soft bg-surface-2 p-4 text-sm text-fg-2">
           This recipe is switched off, so it cannot be used for new production.
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">Versions</span>
+        <span className="text-xs font-bold tracking-wider text-fg-muted uppercase">Versions</span>
         {r.versions.map((x) => (
           <button
             key={x.id}
             type="button"
             onClick={() => setParams(x.isActive ? {} : { version: x.id })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold ${x.id === v.id ? 'border-brand bg-brand-light text-brand-dark' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${x.id === v.id ? 'border-brand bg-brand-light text-brand-fg' : 'border-line bg-surface text-fg-2 hover:border-line-strong'}`}
             title={`${x.createdBy.name} · ${formatDateTime(x.createdAt)} · used ${x.usedBy}×`}
           >
             v{x.versionNo}
@@ -143,22 +143,22 @@ export const RecipeDetailPage = () => {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
-          <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <table className="min-w-full divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+            <table className="min-w-full divide-y divide-line-soft text-sm">
+              <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="px-4 py-3">Ingredient</th>
                   <th className="px-4 py-3 text-right">Per batch</th>
                   <th className="px-4 py-3 text-right">Estimated cost</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {v.lines.map((l) => {
                   const est = e.lines.find((x) => x.lineId === l.id);
                   return (
                     <tr key={l.id}>
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-slate-900">
+                        <p className="font-semibold text-fg">
                           {l.ingredient.name}
                           {l.ingredientType === 'item' && (
                             <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
@@ -171,12 +171,12 @@ export const RecipeDetailPage = () => {
                             </span>
                           )}
                         </p>
-                        <p className="font-mono text-xs text-slate-400">{l.ingredient.code}</p>
+                        <p className="font-mono text-xs text-fg-subtle">{l.ingredient.code}</p>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {fmtQty(l.qty, l.unit.symbol)}
                         {l.unit.symbol !== l.ingredient.unit && (
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-fg-subtle">
                             = {fmtQty(l.baseQty, l.ingredient.unit)}
                           </p>
                         )}
@@ -197,14 +197,14 @@ export const RecipeDetailPage = () => {
             </table>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-            <h2 className="mb-2 font-semibold text-slate-900">Default extra costs</h2>
-            {v.extraCosts.length === 0 && <p className="text-slate-400">None</p>}
+          <section className="rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+            <h2 className="mb-2 font-semibold text-fg">Default extra costs</h2>
+            {v.extraCosts.length === 0 && <p className="text-fg-subtle">None</p>}
             {v.extraCosts.map((x) => (
-              <p key={x.extraCostType.id} className="flex justify-between text-slate-600">
+              <p key={x.extraCostType.id} className="flex justify-between text-fg-2">
                 <span>
                   {x.extraCostType.name}
-                  <span className="ml-2 text-xs text-slate-400">
+                  <span className="ml-2 text-xs text-fg-subtle">
                     {CHARGE_METHOD_LABELS[x.extraCostType.chargeMethod]}
                   </span>
                 </span>
@@ -215,48 +215,48 @@ export const RecipeDetailPage = () => {
                 </span>
               </p>
             ))}
-            {v.note && <p className="mt-3 rounded-lg bg-slate-50 p-2 text-slate-600">{v.note}</p>}
+            {v.note && <p className="mt-3 rounded-lg bg-surface-2 p-2 text-fg-2">{v.note}</p>}
           </section>
         </div>
 
         <aside className="space-y-4">
-          <section className="space-y-1 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-            <h2 className="mb-2 text-sm font-bold tracking-wider text-slate-500 uppercase">
+          <section className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+            <h2 className="mb-2 text-sm font-bold tracking-wider text-fg-muted uppercase">
               Estimated cost
             </h2>
-            <p className="flex justify-between text-slate-600">
+            <p className="flex justify-between text-fg-2">
               Materials <span>{formatMoney(e.materialCost)}</span>
             </p>
-            <p className="flex justify-between text-slate-600">
+            <p className="flex justify-between text-fg-2">
               Prepared items <span>{formatMoney(e.preparedItemCost)}</span>
             </p>
-            <p className="flex justify-between text-slate-600">
+            <p className="flex justify-between text-fg-2">
               Oil (estimate) <span>{formatMoney(e.oilCost)}</span>
             </p>
-            <p className="flex justify-between text-slate-600">
+            <p className="flex justify-between text-fg-2">
               Extra costs <span>{formatMoney(e.extraCost)}</span>
             </p>
-            <p className="flex justify-between border-t border-slate-100 pt-2 font-bold text-slate-900">
+            <p className="flex justify-between border-t border-line-soft pt-2 font-bold text-fg">
               Per batch <span>{formatMoney(e.totalPerBatch)}</span>
             </p>
-            <p className="flex justify-between text-base font-bold text-brand-dark">
+            <p className="flex justify-between text-base font-bold text-brand-fg">
               Per {r.foodItem.unit} <span>{fmtRate(e.perUnit, r.foodItem.unit)}</span>
             </p>
-            <p className="pt-2 text-xs text-slate-400">
+            <p className="pt-2 text-xs text-fg-subtle">
               From today’s oldest price tags first (FIFO), so it changes as stock moves.
             </p>
           </section>
-          <section className="space-y-1 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
+          <section className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold tracking-wider text-slate-500 uppercase">
+              <h2 className="text-sm font-bold tracking-wider text-fg-muted uppercase">
                 Version {v.versionNo}
               </h2>
               <StatusBadge status={v.isActive ? 'active' : 'inactive'} />
             </div>
-            <p className="text-slate-600">
+            <p className="text-fg-2">
               By {v.createdBy.name} · {formatDateTime(v.createdAt)}
             </p>
-            <p className="text-slate-600">
+            <p className="text-fg-2">
               Used in {v.usedBy} production{v.usedBy === 1 ? '' : 's'}
             </p>
           </section>

@@ -39,9 +39,9 @@ const numeric = (kind?: string) =>
   kind === 'money' || kind === 'rate' || kind === 'qty' || kind === 'pct' || kind === 'int';
 
 const Table = ({ r }: { r: ReportResultDto }) => (
-  <div className="relative max-h-[65vh] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <table className="min-w-full divide-y divide-slate-100 text-sm">
-      <thead className="sticky top-0 bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+  <div className="relative max-h-[65vh] overflow-auto rounded-xl border border-line-soft bg-surface shadow-card">
+    <table className="min-w-full divide-y divide-line-soft text-sm">
+      <thead className="sticky top-0 bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
         <tr>
           {r.columns.map((c) => (
             <th
@@ -53,10 +53,10 @@ const Table = ({ r }: { r: ReportResultDto }) => (
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-line-soft">
         {r.rows.length === 0 && (
           <tr>
-            <td colSpan={r.columns.length} className="px-4 py-10 text-center text-slate-400">
+            <td colSpan={r.columns.length} className="px-4 py-10 text-center text-fg-subtle">
               No data for these filters
             </td>
           </tr>
@@ -68,7 +68,7 @@ const Table = ({ r }: { r: ReportResultDto }) => (
                 key={c.key}
                 className={cn(
                   'px-3 py-2',
-                  numeric(c.kind) ? 'text-right whitespace-nowrap' : 'text-slate-800',
+                  numeric(c.kind) ? 'text-right whitespace-nowrap' : 'text-fg',
                 )}
               >
                 {cell(row[c.key] ?? null, c.kind)}
@@ -78,7 +78,7 @@ const Table = ({ r }: { r: ReportResultDto }) => (
         ))}
       </tbody>
       {r.totals && r.rows.length > 0 && (
-        <tfoot className="sticky bottom-0 bg-slate-50 font-semibold text-slate-900">
+        <tfoot className="sticky bottom-0 bg-surface-2 font-semibold text-fg">
           <tr>
             {r.columns.map((c) => (
               <td
@@ -160,7 +160,7 @@ export const ReportsPage = () => {
         <nav className="space-y-4" aria-label="Reports">
           {groups.map((g) => (
             <div key={g.c}>
-              <p className="mb-1 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <p className="mb-1 text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 {CATEGORY[g.c]}
               </p>
               <ul className="space-y-0.5">
@@ -172,8 +172,8 @@ export const ReportsPage = () => {
                       className={cn(
                         'w-full rounded-lg px-3 py-2 text-left text-sm',
                         r.key === key
-                          ? 'bg-brand-light font-semibold text-brand-dark'
-                          : 'text-slate-700 hover:bg-slate-100',
+                          ? 'bg-brand-light font-semibold text-brand-fg'
+                          : 'text-fg-2 hover:bg-surface-3',
                       )}
                     >
                       {r.title}
@@ -188,8 +188,8 @@ export const ReportsPage = () => {
           {def && (
             <>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">{def.title}</h2>
-                <p className="text-sm text-slate-500">{def.description}</p>
+                <h2 className="text-lg font-bold text-fg">{def.title}</h2>
+                <p className="text-sm text-fg-muted">{def.description}</p>
               </div>
               <div className="flex flex-wrap items-end gap-3">
                 {!def.dateless && (
@@ -286,18 +286,18 @@ export const ReportsPage = () => {
               ) : report ? (
                 <>
                   <Table r={report} />
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-muted">
                     {report.rows.length} row{report.rows.length === 1 ? '' : 's'}
                     {isFetching ? ' · updating…' : ''}
                   </p>
                 </>
               ) : (
-                <p className="text-sm text-slate-400">Loading…</p>
+                <p className="text-sm text-fg-subtle">Loading…</p>
               )}
             </>
           )}
           {list && list.length === 0 && (
-            <p className="text-sm text-slate-500">You have no reports.</p>
+            <p className="text-sm text-fg-muted">You have no reports.</p>
           )}
         </div>
       </div>

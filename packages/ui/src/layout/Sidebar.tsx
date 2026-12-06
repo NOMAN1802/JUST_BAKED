@@ -17,8 +17,8 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
     isActive
-      ? 'bg-brand text-white shadow-sm'
-      : 'text-slate-300 hover:bg-slate-800 hover:text-white',
+      ? 'bg-brand-light font-semibold text-brand-fg'
+      : 'text-fg-2 hover:bg-surface-2 hover:text-brand-fg',
   );
 
 const LinkRow = ({ item, onNavigate }: { item: NavLinkItem; onNavigate: () => void }) => (
@@ -46,7 +46,9 @@ const GroupRow = ({ item, onNavigate }: { item: NavGroupItem; onNavigate: () => 
         aria-expanded={expanded}
         className={cn(
           'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-          containsActive ? 'text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white',
+          containsActive
+            ? 'font-semibold text-brand-fg'
+            : 'text-fg-2 hover:bg-surface-2 hover:text-brand-fg',
         )}
       >
         <item.icon className="h-4 w-4 shrink-0" />
@@ -54,7 +56,7 @@ const GroupRow = ({ item, onNavigate }: { item: NavGroupItem; onNavigate: () => 
         <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
       </button>
       {expanded && (
-        <div className="mt-1 ml-4 space-y-1 border-l border-slate-700 pl-3">
+        <div className="mt-1 ml-4 space-y-1 border-l border-line pl-3">
           {item.children.map((child) => (
             <LinkRow key={child.to} item={child} onNavigate={onNavigate} />
           ))}
@@ -65,20 +67,20 @@ const GroupRow = ({ item, onNavigate }: { item: NavGroupItem; onNavigate: () => 
 };
 
 const SidebarBody = ({ brand, brandMark, logoUrl, items, onClose }: Omit<SidebarProps, 'open'>) => (
-  <div className="flex h-full w-64 flex-col bg-slate-900">
-    <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-5">
+  <div className="flex h-full w-64 flex-col border-r border-line bg-surface">
+    <div className="flex h-16 items-center gap-3 border-b border-line px-5">
       {logoUrl ? (
         <img src={logoUrl} alt={brand} className="h-8 w-8 rounded-lg object-contain" />
       ) : (
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-linear-to-br from-brand to-accent text-sm font-bold text-white">
           {brandMark ?? brand.slice(0, 2).toUpperCase()}
         </span>
       )}
-      <span className="text-base font-bold tracking-tight text-white">{brand}</span>
+      <span className="text-lg font-bold tracking-tight text-fg">{brand}</span>
       <button
         type="button"
         onClick={onClose}
-        className="ml-auto rounded-md p-1 text-slate-400 hover:text-white lg:hidden"
+        className="ml-auto rounded-md p-1 text-fg-subtle hover:text-fg lg:hidden"
         aria-label="Close menu"
       >
         <X className="h-5 w-5" />
@@ -96,7 +98,7 @@ const SidebarBody = ({ brand, brandMark, logoUrl, items, onClose }: Omit<Sidebar
   </div>
 );
 
-/** Dark sidebar: fixed on desktop, slide-in drawer on tablet and phone. */
+/** Sidebar: fixed on desktop, slide-in drawer on tablet and phone. */
 export const Sidebar = ({ open, ...props }: SidebarProps) => (
   <>
     <aside className="hidden h-full shrink-0 lg:block">
@@ -105,7 +107,7 @@ export const Sidebar = ({ open, ...props }: SidebarProps) => (
     {open && (
       <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
         <div
-          className="absolute inset-0 bg-slate-900/60"
+          className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
           onClick={props.onClose}
           aria-hidden="true"
         />

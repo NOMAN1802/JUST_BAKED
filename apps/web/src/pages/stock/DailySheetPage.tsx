@@ -65,7 +65,7 @@ export const DailySheetPage = () => {
             onChange={(e) => e.target.value && setDate(e.target.value)}
           />
         </div>
-        <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-600">
+        <label className="flex items-center gap-2 pb-2.5 text-sm text-fg-2">
           <input
             type="checkbox"
             className="h-4 w-4 accent-brand"
@@ -75,32 +75,32 @@ export const DailySheetPage = () => {
           Show value (৳) instead of quantity
         </label>
       </div>
-      <div className="relative overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-100 text-sm">
-          <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+      <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <table className="min-w-full divide-y divide-line-soft text-sm">
+          <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>
               <th className="px-4 py-3">Material</th>
               {COLS.map((c) => (
                 <th
                   key={c.key}
-                  className={`px-3 py-3 text-right ${c.key === 'closing' || c.key === 'opening' ? 'bg-slate-100/60' : ''}`}
+                  className={`px-3 py-3 text-right ${c.key === 'closing' || c.key === 'opening' ? 'bg-surface-3/60' : ''}`}
                 >
                   {c.label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-soft">
             {isFetching && !data && (
               <tr>
-                <td colSpan={COLS.length + 1} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={COLS.length + 1} className="px-4 py-10 text-center text-fg-subtle">
                   Loading…
                 </td>
               </tr>
             )}
             {data && rows.length === 0 && (
               <tr>
-                <td colSpan={COLS.length + 1} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={COLS.length + 1} className="px-4 py-10 text-center text-fg-subtle">
                   No stock on this day
                 </td>
               </tr>
@@ -108,8 +108,8 @@ export const DailySheetPage = () => {
             {rows.map((r) => (
               <tr key={r.material.id}>
                 <td className="px-4 py-2.5">
-                  <span className="font-semibold text-slate-900">{r.material.name}</span>
-                  <span className="ml-2 font-mono text-xs text-slate-400">{r.material.code}</span>
+                  <span className="font-semibold text-fg">{r.material.name}</span>
+                  <span className="ml-2 font-mono text-xs text-fg-subtle">{r.material.code}</span>
                 </td>
                 {COLS.map((c) => {
                   const v = r[c.key];
@@ -117,7 +117,7 @@ export const DailySheetPage = () => {
                   return (
                     <td
                       key={c.key}
-                      className={`px-3 py-2.5 text-right whitespace-nowrap ${zero ? 'text-slate-300' : 'text-slate-700'} ${c.key === 'closing' ? 'font-semibold' : ''}`}
+                      className={`px-3 py-2.5 text-right whitespace-nowrap ${zero ? 'text-fg-subtle' : 'text-fg-2'} ${c.key === 'closing' ? 'font-semibold' : ''}`}
                     >
                       {zero
                         ? '—'
@@ -131,7 +131,7 @@ export const DailySheetPage = () => {
             ))}
           </tbody>
           {showValue && rows.length > 0 && (
-            <tfoot className="bg-slate-50 font-semibold">
+            <tfoot className="bg-surface-2 font-semibold">
               <tr>
                 <td className="px-4 py-2.5">Total</td>
                 {totals.map((t, i) => (

@@ -31,7 +31,7 @@ interface Line {
 export const AdjustmentFormPage = ({ type }: { type: AdjustmentType }) => {
   const { id } = useParams();
   const { data: existing, isLoading } = useGetAdjustmentQuery(id!, { skip: !id });
-  if (id && (isLoading || !existing)) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (id && (isLoading || !existing)) return <p className="text-sm text-fg-subtle">Loading…</p>;
   return (
     <AdjustmentForm key={existing?.updatedAt ?? 'new'} type={type} id={id} existing={existing} />
   );
@@ -111,7 +111,7 @@ const AdjustmentForm = ({
     <div className="space-y-6">
       <Link
         to={id ? `/stock/${type}/${id}` : `/stock/${type}`}
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> {text.title}
       </Link>
@@ -138,7 +138,7 @@ const AdjustmentForm = ({
         }
       />
 
-      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-3">
+      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-3">
         <TextField
           label="Date"
           type="date"
@@ -162,9 +162,9 @@ const AdjustmentForm = ({
       {errors.lines && <p className="text-sm text-danger">{errors.lines}</p>}
 
       {type === 'damage' ? (
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Damaged or spoiled</h2>
+            <h2 className="font-semibold text-fg">Damaged or spoiled</h2>
             <Button
               variant="secondary"
               size="sm"
@@ -215,7 +215,7 @@ const AdjustmentForm = ({
                         setLines(lines.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))
                       }
                     />
-                    <span className="absolute top-2.5 right-3 text-xs text-slate-400">
+                    <span className="absolute top-2.5 right-3 text-xs text-fg-subtle">
                       {m?.material.baseUnit}
                     </span>
                   </div>
@@ -247,9 +247,9 @@ const AdjustmentForm = ({
           })}
         </section>
       ) : (
-        <section className="relative overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-slate-100 text-sm">
-            <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+        <section className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <table className="min-w-full divide-y divide-line-soft text-sm">
+            <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>
                 <th className="px-4 py-3">Material</th>
                 <th className="px-4 py-3 text-right">System stock</th>
@@ -257,19 +257,19 @@ const AdjustmentForm = ({
                 <th className="px-4 py-3 text-right">Difference</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line-soft">
               {materials.map((m) => {
                 const v = counts[m.material.id] ?? '';
                 const diff = v.trim() === '' ? null : D(v).minus(m.qty);
                 return (
                   <tr key={m.material.id} className={v ? 'bg-brand-light/20' : ''}>
                     <td className="px-4 py-2">
-                      <span className="font-semibold text-slate-900">{m.material.name}</span>
-                      <span className="ml-2 font-mono text-xs text-slate-400">
+                      <span className="font-semibold text-fg">{m.material.name}</span>
+                      <span className="ml-2 font-mono text-xs text-fg-subtle">
                         {m.material.code}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-right text-slate-500">
+                    <td className="px-4 py-2 text-right text-fg-muted">
                       {fmtQty(m.qty, m.material.baseUnit)}
                     </td>
                     <td className="px-4 py-2">
@@ -284,13 +284,13 @@ const AdjustmentForm = ({
                             setCounts({ ...counts, [m.material.id]: e.target.value })
                           }
                         />
-                        <span className="absolute top-2 right-3 text-xs text-slate-400">
+                        <span className="absolute top-2 right-3 text-xs text-fg-subtle">
                           {m.material.baseUnit}
                         </span>
                       </div>
                     </td>
                     <td
-                      className={`px-4 py-2 text-right font-semibold ${diff === null || diff.isZero() ? 'text-slate-300' : diff.lt(0) ? 'text-rose-600' : 'text-emerald-600'}`}
+                      className={`px-4 py-2 text-right font-semibold ${diff === null || diff.isZero() ? 'text-fg-subtle' : diff.lt(0) ? 'text-rose-600' : 'text-emerald-600'}`}
                     >
                       {diff === null
                         ? '—'
@@ -303,7 +303,7 @@ const AdjustmentForm = ({
               })}
             </tbody>
           </table>
-          <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+          <p className="border-t border-line-soft px-4 py-3 text-xs text-fg-muted">
             The difference is worked out again when the Manager approves, in case stock moved in
             between.
           </p>

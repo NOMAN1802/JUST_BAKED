@@ -26,7 +26,7 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
   const [rejecting, setRejecting] = useState(false);
   const text = ADJUSTMENT_TEXT[type];
 
-  if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading…</p>;
   if (!a) return <p className="text-sm text-danger">{errorMessage(error, 'Not found')}</p>;
 
   const isAdmin = user?.role.code === 'admin';
@@ -50,7 +50,7 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
     <>
       <Link
         to={`/stock/${type}`}
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> {text.title}
       </Link>
@@ -59,9 +59,9 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
         description={`${formatDate(a.date)}${a.reason ? ` · ${a.reason.name}` : ''}${a.note ? ` · ${a.note}` : ''}`}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-        <section className="relative overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-slate-100 text-sm">
-            <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+        <section className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <table className="min-w-full divide-y divide-line-soft text-sm">
+            <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>
                 <th className="px-4 py-3">Material</th>
                 {type === 'count' ? (
@@ -78,7 +78,7 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
                 {posted && <th className="px-4 py-3 text-right">Value</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line-soft">
               {a.lines.map((l) => {
                 const u = l.material.baseUnit;
                 const change = posted
@@ -91,15 +91,15 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
                 return (
                   <tr key={l.id}>
                     <td className="px-4 py-3">
-                      <span className="font-semibold text-slate-900">{l.material.name}</span>
-                      <span className="ml-2 font-mono text-xs text-slate-400">
+                      <span className="font-semibold text-fg">{l.material.name}</span>
+                      <span className="ml-2 font-mono text-xs text-fg-subtle">
                         {l.material.code}
                       </span>
-                      {l.note && <p className="text-xs text-slate-500">{l.note}</p>}
+                      {l.note && <p className="text-xs text-fg-muted">{l.note}</p>}
                     </td>
                     {type === 'count' ? (
                       <>
-                        <td className="px-4 py-3 text-right text-slate-500">
+                        <td className="px-4 py-3 text-right text-fg-muted">
                           {fmtQty(l.systemQty ?? '0', u)}
                         </td>
                         <td className="px-4 py-3 text-right">{fmtQty(l.qty, u)}</td>
@@ -108,7 +108,7 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
                       <td className="px-4 py-3 text-right">{fmtQty(l.qty, u)}</td>
                     )}
                     <td
-                      className={`px-4 py-3 text-right font-semibold ${D(change).lt(0) ? 'text-rose-600' : D(change).gt(0) ? 'text-emerald-600' : 'text-slate-400'}`}
+                      className={`px-4 py-3 text-right font-semibold ${D(change).lt(0) ? 'text-rose-600' : D(change).gt(0) ? 'text-emerald-600' : 'text-fg-subtle'}`}
                     >
                       {D(change).isZero() ? 'No change' : fmtSignedQty(change, u)}
                     </td>
@@ -158,7 +158,7 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
               )}
               {canDecide &&
                 (own && !isAdmin ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-muted">
                     You entered this, so another approver must decide.
                   </p>
                 ) : (

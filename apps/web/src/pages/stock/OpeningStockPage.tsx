@@ -49,10 +49,10 @@ const Row = ({
   return (
     <tr className={row.entry ? '' : 'bg-amber-50/30'}>
       <td className="px-4 py-2">
-        <span className="font-semibold text-slate-900">{row.material.name}</span>
-        <span className="ml-2 font-mono text-xs text-slate-400">{row.material.code}</span>
+        <span className="font-semibold text-fg">{row.material.name}</span>
+        <span className="ml-2 font-mono text-xs text-fg-subtle">{row.material.code}</span>
         {row.entry && (
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-fg-subtle">
             {row.entry.enteredBy.name} · {formatDate(row.entry.date)}
             {row.entry.lotTouched && ' · already used, cannot change'}
           </p>
@@ -68,10 +68,10 @@ const Row = ({
               onChange={(e) => setQty(e.target.value)}
               aria-label={`Quantity of ${row.material.name}`}
             />
-            <span className="absolute top-2 right-3 text-xs text-slate-400">{u}</span>
+            <span className="absolute top-2 right-3 text-xs text-fg-subtle">{u}</span>
           </div>
         ) : (
-          <span className="text-slate-700">{row.entry ? fmtQty(row.entry.qty, u) : '—'}</span>
+          <span className="text-fg-2">{row.entry ? fmtQty(row.entry.qty, u) : '—'}</span>
         )}
       </td>
       <td className="w-40 px-4 py-2">
@@ -84,13 +84,13 @@ const Row = ({
               onChange={(e) => setCost(e.target.value)}
               aria-label={`Cost of ${row.material.name}`}
             />
-            <span className="absolute top-2 right-3 text-xs text-slate-400">৳/{u}</span>
+            <span className="absolute top-2 right-3 text-xs text-fg-subtle">৳/{u}</span>
           </div>
         ) : (
-          <span className="text-slate-700">{row.entry ? fmtRate(row.entry.unitCost, u) : '—'}</span>
+          <span className="text-fg-2">{row.entry ? fmtRate(row.entry.unitCost, u) : '—'}</span>
         )}
       </td>
-      <td className="px-4 py-2 text-right text-slate-600">
+      <td className="px-4 py-2 text-right text-fg-2">
         {qty && cost ? formatMoney(D(qty).times(D(cost)).toFixed(2)) : '—'}
       </td>
       <td className="w-28 px-4 py-2 text-right">
@@ -174,7 +174,7 @@ export const OpeningStockPage = () => {
       />
       {data && (
         <div
-          className={`flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border p-4 text-sm ${data.locked ? 'border-violet-200 bg-violet-50 text-violet-800' : 'border-slate-200 bg-white text-slate-600'}`}
+          className={`flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border p-4 text-sm ${data.locked ? 'border-violet-200 bg-violet-50 text-violet-800' : 'border-line bg-surface text-fg-2'}`}
         >
           <span className="font-semibold">{data.locked ? 'Locked' : 'Open for entry'}</span>
           {data.locked && data.lockedBy && (
@@ -189,7 +189,7 @@ export const OpeningStockPage = () => {
         </div>
       )}
       <div className="relative max-w-sm">
-        <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+        <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
         <input
           type="search"
           value={filter}
@@ -199,9 +199,9 @@ export const OpeningStockPage = () => {
           aria-label="Find a material"
         />
       </div>
-      <div className="relative overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-100 text-sm">
-          <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+      <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <table className="min-w-full divide-y divide-line-soft text-sm">
+          <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>
               <th className="px-4 py-3">Material</th>
               <th className="px-4 py-3">Quantity</th>
@@ -210,10 +210,10 @@ export const OpeningStockPage = () => {
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-soft">
             {isLoading && (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={5} className="px-4 py-10 text-center text-fg-subtle">
                   Loading…
                 </td>
               </tr>

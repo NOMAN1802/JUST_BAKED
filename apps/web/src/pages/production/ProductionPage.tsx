@@ -48,7 +48,7 @@ export const ProductionPage = () => {
     {
       key: 'item',
       header: 'Food item',
-      render: (p) => <span className="font-semibold text-slate-900">{p.foodItem.name}</span>,
+      render: (p) => <span className="font-semibold text-fg">{p.foodItem.name}</span>,
     },
     {
       key: 'batches',
@@ -63,7 +63,7 @@ export const ProductionPage = () => {
       render: (p) => (
         <span className="whitespace-nowrap">
           {p.actualOutput ? fmtQty(p.actualOutput, p.foodItem.unit) : '—'}
-          <span className="block text-xs text-slate-400">plan {fmtQty(p.plannedOutput)}</span>
+          <span className="block text-xs text-fg-subtle">plan {fmtQty(p.plannedOutput)}</span>
         </span>
       ),
     },
@@ -88,7 +88,7 @@ export const ProductionPage = () => {
         p.totalCost ? (
           <span className="whitespace-nowrap">
             {formatMoney(p.totalCost)}
-            <span className="block text-xs text-slate-400">
+            <span className="block text-xs text-fg-subtle">
               {fmtRate(p.unitCost ?? '0', p.foodItem.unit)}
               {p.costStatus === 'provisional' && ' · provisional'}
             </span>
@@ -105,7 +105,7 @@ export const ProductionPage = () => {
       render: (p) => (
         <span>
           {p.createdBy.name}
-          <span className="block text-xs text-slate-400">{p.kitchen.name}</span>
+          <span className="block text-xs text-fg-subtle">{p.kitchen.name}</span>
         </span>
       ),
     },
@@ -130,7 +130,7 @@ export const ProductionPage = () => {
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
           <input
             type="search"
             value={search}

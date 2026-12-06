@@ -15,7 +15,7 @@ export const CostingTabs = () => {
   const tabs = TABS.filter((t) => seesReports(t.category));
   if (tabs.length < 2) return null;
   return (
-    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold">
+    <div className="inline-flex rounded-xl border border-line bg-surface p-1 text-sm font-semibold">
       {tabs.map((t) => (
         <NavLink
           key={t.to}
@@ -24,7 +24,7 @@ export const CostingTabs = () => {
           className={({ isActive }) =>
             cn(
               'rounded-lg px-4 py-2',
-              isActive ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-50',
+              isActive ? 'bg-brand text-white' : 'text-fg-2 hover:bg-surface-2',
             )
           }
         >

@@ -49,7 +49,7 @@ export const ProductionDetailPage = () => {
   const [shortages, setShortages] = useState<ShortageDto[] | null>(null);
   const [returning, setReturning] = useState(false);
 
-  if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading…</p>;
   if (!p)
     return <p className="text-sm text-danger">{errorMessage(error, 'Production not found')}</p>;
 
@@ -94,7 +94,7 @@ export const ProductionDetailPage = () => {
     <>
       <Link
         to="/production"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Production
       </Link>
@@ -103,11 +103,11 @@ export const ProductionDetailPage = () => {
         description={`${formatDate(p.date)} · ${p.kitchen.name} · ${p.section.name} · recipe v${p.recipe.versionNo} · ${fmtQty(p.batches)} batch${D(p.batches).eq(1) ? '' : 'es'}`}
       />
       {p.oilBatch && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-fg-2">
           Fried in oil batch{' '}
           <Link
             to={`/oil-batches/${p.oilBatch.id}`}
-            className="font-semibold text-brand hover:underline"
+            className="font-semibold text-brand-fg hover:underline"
           >
             {p.oilBatch.number}
           </Link>{' '}
@@ -166,9 +166,9 @@ export const ProductionDetailPage = () => {
             />
           </div>
 
-          <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <table className="min-w-full divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+            <table className="min-w-full divide-y divide-line-soft text-sm">
+              <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="px-4 py-3">Ingredient</th>
                   <th className="px-4 py-3 text-right">Planned</th>
@@ -177,11 +177,11 @@ export const ProductionDetailPage = () => {
                   <th className="px-4 py-3">Price tags used</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {p.lines.map((l) => (
                   <tr key={l.id}>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-fg">
                         {l.ingredient.name}
                         {l.ingredientType === 'item' && (
                           <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
@@ -193,11 +193,11 @@ export const ProductionDetailPage = () => {
                         <p className="text-xs text-amber-700">“{l.varianceReason}”</p>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap text-slate-500">
+                    <td className="px-4 py-3 text-right whitespace-nowrap text-fg-muted">
                       {fmtQty(l.plannedQty, l.ingredient.unit)}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-fg">
                         {fmtQty(l.actualQty, l.ingredient.unit)}
                       </span>
                       {D(l.returnedQty).gt(0) && (
@@ -223,14 +223,14 @@ export const ProductionDetailPage = () => {
                     </td>
                     <td className="px-4 py-3 text-xs">
                       {l.lots.length === 0 && (
-                        <span className="text-slate-400">
+                        <span className="text-fg-subtle">
                           {p.approvedAt ? '—' : 'After approval'}
                         </span>
                       )}
                       {l.lots.map((lot) => (
                         <span key={lot.lotNo} className="block whitespace-nowrap">
                           <span className="font-mono font-semibold">{lot.lotNo}</span>{' '}
-                          <span className="text-slate-500">
+                          <span className="text-fg-muted">
                             {fmtQty(lot.qty, l.ingredient.unit)} ×{' '}
                             {fmtRate(lot.unitCost, l.ingredient.unit)}
                           </span>
@@ -244,14 +244,14 @@ export const ProductionDetailPage = () => {
           </section>
 
           <section className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-              <h2 className="mb-2 font-semibold text-slate-900">Extra costs</h2>
-              {p.extraCosts.length === 0 && <p className="text-slate-400">None</p>}
+            <div className="rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+              <h2 className="mb-2 font-semibold text-fg">Extra costs</h2>
+              {p.extraCosts.length === 0 && <p className="text-fg-subtle">None</p>}
               {p.extraCosts.map((x) => (
-                <p key={x.id} className="flex justify-between text-slate-600">
+                <p key={x.id} className="flex justify-between text-fg-2">
                   <span>
                     {x.extraCostType.name}
-                    <span className="ml-2 text-xs text-slate-400">
+                    <span className="ml-2 text-xs text-fg-subtle">
                       {x.method === 'percent_of_material'
                         ? `${x.value}% of materials`
                         : `${formatMoney(x.value)} × batches`}
@@ -260,22 +260,22 @@ export const ProductionDetailPage = () => {
                   <span>{x.amount ? formatMoney(x.amount) : '—'}</span>
                 </p>
               ))}
-              {p.note && <p className="mt-3 rounded-lg bg-slate-50 p-2 text-slate-600">{p.note}</p>}
+              {p.note && <p className="mt-3 rounded-lg bg-surface-2 p-2 text-fg-2">{p.note}</p>}
             </div>
-            <div className="space-y-1 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
+            <div className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="font-semibold text-slate-900">Cost</h2>
+                <h2 className="font-semibold text-fg">Cost</h2>
                 {p.costStatus && <StatusBadge status={p.costStatus} />}
               </div>
               {p.costs ? (
                 <>
-                  <p className="flex justify-between text-slate-600">
+                  <p className="flex justify-between text-fg-2">
                     Materials <span>{formatMoney(p.costs.materialCost)}</span>
                   </p>
-                  <p className="flex justify-between text-slate-600">
+                  <p className="flex justify-between text-fg-2">
                     Prepared items <span>{formatMoney(p.costs.preparedItemCost)}</span>
                   </p>
-                  <p className="flex justify-between text-slate-600">
+                  <p className="flex justify-between text-fg-2">
                     Oil share{' '}
                     <span>
                       {p.costStatus === 'provisional'
@@ -283,17 +283,17 @@ export const ProductionDetailPage = () => {
                         : formatMoney(p.costs.oilCost)}
                     </span>
                   </p>
-                  <p className="flex justify-between text-slate-600">
+                  <p className="flex justify-between text-fg-2">
                     Extra costs <span>{formatMoney(p.costs.extraCost)}</span>
                   </p>
-                  <p className="flex justify-between border-t border-slate-100 pt-2 text-base font-bold text-slate-900">
+                  <p className="flex justify-between border-t border-line-soft pt-2 text-base font-bold text-fg">
                     Total <span>{formatMoney(p.costs.totalCost)}</span>
                   </p>
-                  <p className="flex justify-between font-semibold text-brand-dark">
+                  <p className="flex justify-between font-semibold text-brand-fg">
                     Per {unit} <span>{fmtRate(p.costs.unitCost, unit)}</span>
                   </p>
                   {p.estimatedCost && (
-                    <p className="flex justify-between text-xs text-slate-500">
+                    <p className="flex justify-between text-xs text-fg-muted">
                       Recipe estimate {formatMoney(p.estimatedCost)}
                       {p.costVariance && (
                         <span
@@ -306,7 +306,7 @@ export const ProductionDetailPage = () => {
                     </p>
                   )}
                   {p.outputLot && (
-                    <p className="pt-2 text-xs text-slate-500">
+                    <p className="pt-2 text-xs text-fg-muted">
                       Finished lot{' '}
                       <span className="font-mono font-semibold">{p.outputLot.lotNo}</span> ·{' '}
                       {fmtQty(p.outputLot.qtyRemaining, unit)} of {fmtQty(p.outputLot.qtyIn, unit)}{' '}
@@ -315,7 +315,7 @@ export const ProductionDetailPage = () => {
                   )}
                 </>
               ) : (
-                <p className="text-slate-400">
+                <p className="text-fg-subtle">
                   Worked out from the oldest price tags (FIFO) when the Manager approves.
                 </p>
               )}
@@ -356,7 +356,7 @@ export const ProductionDetailPage = () => {
               )}
               {canDecide &&
                 (own && !isAdmin ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-muted">
                     You entered this production, so another approver must decide.
                   </p>
                 ) : (

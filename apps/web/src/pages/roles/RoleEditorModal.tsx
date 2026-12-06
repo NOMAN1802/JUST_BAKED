@@ -128,9 +128,9 @@ const RoleEditor = ({ role, onClose }: Omit<RoleEditorModalProps, 'open'>) => {
           onChange={(e) => setRestrict(e.target.checked)}
         />
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="overflow-x-auto rounded-xl border border-line">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <thead className="bg-surface-2 text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>
                 <th className="px-4 py-2 text-left">Area</th>
                 {ACTIONS.map((a) => (
@@ -140,15 +140,15 @@ const RoleEditor = ({ role, onClose }: Omit<RoleEditorModalProps, 'open'>) => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line-soft">
               {MODULES.map((m) => (
-                <tr key={m} className="hover:bg-slate-50/60">
+                <tr key={m} className="hover:bg-surface-2/60">
                   <td className="px-4 py-2">
                     <button
                       type="button"
                       disabled={locked}
                       onClick={() => toggleRow(m)}
-                      className="font-medium text-slate-700 hover:text-brand disabled:hover:text-slate-700"
+                      className="font-medium text-fg-2 hover:text-brand-fg disabled:hover:text-fg-2"
                       title="Toggle the whole row"
                     >
                       {MODULE_LABELS[m]}
@@ -174,7 +174,7 @@ const RoleEditor = ({ role, onClose }: Omit<RoleEditorModalProps, 'open'>) => {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-slate-400">{perms.size} permissions selected</p>
+        <p className="text-xs text-fg-subtle">{perms.size} permissions selected</p>
       </div>
     </Modal>
   );

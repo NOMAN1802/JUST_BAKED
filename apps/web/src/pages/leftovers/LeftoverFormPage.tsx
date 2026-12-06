@@ -58,7 +58,7 @@ export const LeftoverFormPage = () => {
     <div className="mx-auto max-w-3xl space-y-5">
       <Link
         to="/leftovers"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Leftovers
       </Link>
@@ -71,10 +71,10 @@ export const LeftoverFormPage = () => {
         }
       />
       {!item ? (
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-slate-900">What is left?</h2>
+        <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+          <h2 className="font-semibold text-fg">What is left?</h2>
           <div className="relative">
-            <Search className="absolute top-3.5 left-3 h-5 w-5 text-slate-400" />
+            <Search className="absolute top-3.5 left-3 h-5 w-5 text-fg-subtle" />
             <input
               type="search"
               value={search}
@@ -84,9 +84,9 @@ export const LeftoverFormPage = () => {
               className={`${inputClass()} h-12 pl-10 text-base`}
             />
           </div>
-          {isLoading && <p className="text-sm text-slate-400">Loading…</p>}
+          {isLoading && <p className="text-sm text-fg-subtle">Loading…</p>}
           {options && options.items.length === 0 && (
-            <p className="text-sm text-slate-500">Nothing is in finished stock.</p>
+            <p className="text-sm text-fg-muted">Nothing is in finished stock.</p>
           )}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {found.map((i) => (
@@ -94,10 +94,10 @@ export const LeftoverFormPage = () => {
                 key={i.id}
                 type="button"
                 onClick={() => setItemId(i.id)}
-                className="min-h-16 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-brand hover:bg-brand-light/40"
+                className="min-h-16 rounded-xl border border-line bg-surface p-3 text-left transition hover:border-brand hover:bg-brand-light/40"
               >
-                <span className="block font-semibold text-slate-900">{i.name}</span>
-                <span className="block text-xs text-slate-500">
+                <span className="block font-semibold text-fg">{i.name}</span>
+                <span className="block text-xs text-fg-muted">
                   {fmtQty(i.inStock, i.unit)} in stock
                 </span>
               </button>
@@ -106,14 +106,14 @@ export const LeftoverFormPage = () => {
         </section>
       ) : (
         <>
-          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="space-y-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                <p className="text-xs font-bold tracking-wider text-fg-subtle uppercase">
                   Leftover
                 </p>
-                <h2 className="text-xl font-bold text-slate-900">{item.name}</h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-xl font-bold text-fg">{item.name}</h2>
+                <p className="text-sm text-fg-muted">
                   {fmtQty(item.inStock, item.unit)} in finished stock
                 </p>
               </div>
@@ -144,8 +144,8 @@ export const LeftoverFormPage = () => {
               />
             </div>
           </section>
-          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="font-semibold text-slate-900">What happens to it?</h2>
+          <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+            <h2 className="font-semibold text-fg">What happens to it?</h2>
             <div className="grid gap-2 sm:grid-cols-2">
               {options?.actions.map((a) => (
                 <button
@@ -155,8 +155,8 @@ export const LeftoverFormPage = () => {
                   className={cn(
                     'min-h-14 rounded-xl border px-3 text-left font-semibold',
                     a.id === actionId
-                      ? 'border-brand bg-brand-light/50 text-brand-dark'
-                      : 'border-slate-200 text-slate-700 hover:border-brand',
+                      ? 'border-brand bg-brand-light/50 text-brand-fg'
+                      : 'border-line text-fg-2 hover:border-brand',
                   )}
                 >
                   {a.name}
@@ -186,7 +186,7 @@ export const LeftoverFormPage = () => {
             )}
             <TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
           </section>
-          <div className="sticky bottom-0 z-20 flex justify-end rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-card backdrop-blur">
+          <div className="sticky bottom-0 z-20 flex justify-end rounded-xl border border-line-soft bg-surface/95 p-3 shadow-card backdrop-blur">
             <Button
               size="lg"
               disabled={!actionId}

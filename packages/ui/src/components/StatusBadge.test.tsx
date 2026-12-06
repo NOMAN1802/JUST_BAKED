@@ -16,6 +16,6 @@ describe('StatusBadge', () => {
   });
 
   it('falls back to a neutral style for unknown statuses', () => {
-    expect(renderToStaticMarkup(<StatusBadge status="mystery" />)).toContain('bg-slate-100');
+    expect(renderToStaticMarkup(<StatusBadge status="mystery" />)).toContain('bg-surface-3');
   });
 });

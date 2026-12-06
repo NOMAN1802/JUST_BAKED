@@ -1,31 +1,103 @@
 /*
  * Just Baked design tokens (Tailwind v4 @theme).
- * Layout language is based on INV-KINPOWER; the brand is warm caramel instead of indigo.
- * Import after `@import "tailwindcss";` in the app stylesheet.
+ * Purple brand, light and dark themes. Dark mode is the `.dark` class on <html> (see lib/theme.ts).
+ * Screens use the semantic tokens (canvas, surface, fg, line, brand-fg) rather than raw greys, so
+ * both themes come from this file. Import after `@import "tailwindcss";` in the app stylesheet.
  */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
 
-  --color-brand: #c46a2b;
-  --color-brand-dark: #8f4a1c;
-  --color-brand-light: #fbeadc;
-  --color-success: #14c08a;
-  --color-warning: #ffb347;
-  --color-danger: #ff5f6d;
-  --color-muted: #94a3b8;
+  /* Brand: fills and borders use brand; brand-fg is the text step (AA on surfaces in both themes). */
+  --color-brand: #6c5ffc;
+  --color-brand-dark: #5a4ee0;
+  --color-brand-light: #efedff;
+  --color-brand-fg: #5b4fe9;
+  --color-accent: #05c3fb;
 
-  --shadow-card: 0 20px 45px rgba(15, 23, 42, 0.08);
+  --color-success: #13bf8a;
+  --color-warning: #f7b731;
+  --color-danger: #e82646;
+  --color-muted: #74829c;
+
+  /* Neutrals. canvas = page, surface = cards and inputs, surface-2..4 = subtle fills. */
+  --color-canvas: #f0f0f5;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7f7fb;
+  --color-surface-3: #efeff6;
+  --color-surface-4: #e4e5ef;
+  /* Text: fg (headings, values), fg-2 (body), fg-muted (secondary, 4.9:1), fg-subtle (hints). */
+  --color-fg: #282f53;
+  --color-fg-2: #4a5173;
+  --color-fg-muted: #64708f;
+  --color-fg-subtle: #8d96b3;
+  /* Borders and dividers. */
+  --color-line-soft: #f0f1f6;
+  --color-line: #e6e8f0;
+  --color-line-strong: #d3d6e3;
+
+  --shadow-card: 0 4px 25px rgba(40, 47, 83, 0.06);
 }
 
 @layer base {
   :root {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f7f8fb;
+    color: var(--color-fg);
+    background-color: var(--color-canvas);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --color-brand-light: #38356e;
+    --color-brand-fg: #b3acff;
+
+    --color-canvas: #1a1a33;
+    --color-surface: #25253f;
+    --color-surface-2: #2b2b48;
+    --color-surface-3: #323252;
+    --color-surface-4: #3b3b5e;
+    --color-fg: #e8e9f5;
+    --color-fg-2: #c4c7e0;
+    --color-fg-muted: #9aa0c3;
+    --color-fg-subtle: #7b82a8;
+    --color-line-soft: #2e2e4c;
+    --color-line: #37375a;
+    --color-line-strong: #46466c;
+
+    --shadow-card: 0 4px 25px rgba(0, 0, 0, 0.3);
+
+    /* Status tints (alerts, badges) become translucent washes with light text on dark surfaces. */
+    --color-rose-50: color-mix(in oklab, #f43f5e 12%, transparent);
+    --color-rose-100: color-mix(in oklab, #f43f5e 20%, transparent);
+    --color-rose-200: color-mix(in oklab, #f43f5e 35%, transparent);
+    --color-rose-600: #fda4af;
+    --color-rose-700: #fda4af;
+    --color-rose-800: #fecdd3;
+    --color-amber-50: color-mix(in oklab, #f59e0b 12%, transparent);
+    --color-amber-100: color-mix(in oklab, #f59e0b 20%, transparent);
+    --color-amber-200: color-mix(in oklab, #f59e0b 35%, transparent);
+    --color-amber-600: #fcd34d;
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fde68a;
+    --color-emerald-50: color-mix(in oklab, #10b981 12%, transparent);
+    --color-emerald-100: color-mix(in oklab, #10b981 20%, transparent);
+    --color-emerald-200: color-mix(in oklab, #10b981 35%, transparent);
+    --color-emerald-600: #6ee7b7;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+    --color-sky-50: color-mix(in oklab, #0ea5e9 12%, transparent);
+    --color-sky-100: color-mix(in oklab, #0ea5e9 20%, transparent);
+    --color-sky-200: color-mix(in oklab, #0ea5e9 35%, transparent);
+    --color-sky-700: #7dd3fc;
+    --color-sky-800: #bae6fd;
+    --color-violet-100: color-mix(in oklab, #8b5cf6 22%, transparent);
+    --color-violet-700: #c4b5fd;
+    --color-violet-800: #ddd6fe;
   }
 
   html,
@@ -36,7 +108,6 @@
 
   body {
     margin: 0;
-    background-image: radial-gradient(circle at 20% 20%, rgba(196, 106, 43, 0.1), transparent 45%);
   }
 }
 
@@ -48,12 +119,8 @@
   .sidebar-nav::-webkit-scrollbar {
     width: 3px;
   }
-  .sidebar-nav::-webkit-scrollbar-track {
-    background: #334155;
-    border-radius: 2px;
-  }
   .sidebar-nav::-webkit-scrollbar-thumb {
-    background: #64748b;
+    background: var(--color-line-strong);
     border-radius: 2px;
   }
 }

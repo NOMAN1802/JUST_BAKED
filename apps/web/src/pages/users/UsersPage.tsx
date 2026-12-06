@@ -53,8 +53,8 @@ export const UsersPage = () => {
       header: 'Name',
       render: (u) => (
         <div>
-          <p className="font-semibold text-slate-900">{u.name}</p>
-          <p className="text-xs text-slate-400">@{u.username}</p>
+          <p className="font-semibold text-fg">{u.name}</p>
+          <p className="text-xs text-fg-subtle">@{u.username}</p>
         </div>
       ),
     },
@@ -66,7 +66,7 @@ export const UsersPage = () => {
       render: (u) => (
         <div className="text-xs">
           <p>{u.email ?? '—'}</p>
-          <p className="text-slate-400">{u.phone ?? ''}</p>
+          <p className="text-fg-subtle">{u.phone ?? ''}</p>
         </div>
       ),
     },
@@ -151,7 +151,7 @@ export const UsersPage = () => {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
           <input
             type="search"
             value={search}

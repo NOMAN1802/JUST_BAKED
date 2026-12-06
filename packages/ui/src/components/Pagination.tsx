@@ -9,7 +9,7 @@ export interface PaginationProps {
 }
 
 export const Pagination = ({ page, totalPages, total, onPageChange }: PaginationProps) => (
-  <div className="flex items-center justify-between text-sm text-slate-500">
+  <div className="flex items-center justify-between text-sm text-fg-muted">
     <span>
       {total} record{total === 1 ? '' : 's'}
     </span>

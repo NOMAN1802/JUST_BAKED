@@ -27,7 +27,7 @@ const actionTone: Partial<Record<string, string>> = {
 
 const Json = ({ value }: { value: unknown }) =>
   value === null || value === undefined ? (
-    <p className="text-sm text-slate-400">—</p>
+    <p className="text-sm text-fg-subtle">—</p>
   ) : (
     <pre className="max-h-72 overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">
       {JSON.stringify(value, null, 2)}
@@ -65,7 +65,7 @@ export const AuditLogPage = () => {
       header: 'Action',
       render: (r) => (
         <span
-          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${actionTone[r.action] ?? 'bg-slate-100 text-slate-600'}`}
+          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${actionTone[r.action] ?? 'bg-surface-3 text-fg-2'}`}
         >
           {r.action.replaceAll('_', ' ')}
         </span>
@@ -78,7 +78,7 @@ export const AuditLogPage = () => {
         <span>
           {r.entity}
           {r.entityId && (
-            <span className="ml-1 font-mono text-xs text-slate-400">{r.entityId.slice(0, 8)}</span>
+            <span className="ml-1 font-mono text-xs text-fg-subtle">{r.entityId.slice(0, 8)}</span>
           )}
         </span>
       ),
@@ -118,7 +118,7 @@ export const AuditLogPage = () => {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
           <input
             type="search"
             value={search}
@@ -187,11 +187,11 @@ export const AuditLogPage = () => {
         {open && (
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">Before</p>
+              <p className="text-xs font-bold tracking-wider text-fg-muted uppercase">Before</p>
               <Json value={open.oldValue} />
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">After</p>
+              <p className="text-xs font-bold tracking-wider text-fg-muted uppercase">After</p>
               <Json value={open.newValue} />
             </div>
           </div>

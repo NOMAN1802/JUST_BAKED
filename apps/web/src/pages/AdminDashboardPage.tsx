@@ -2,9 +2,11 @@ import { AlertTriangle, ClipboardCheck, Droplets, Table2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
   LabelList,
   Legend,
   Line,
@@ -15,20 +17,44 @@ import {
   YAxis,
 } from 'recharts';
 import type { MaterialDto } from '@jb/contracts';
-import { PageHeader, SelectField, StatCard, TextField, formatDate, formatMoney } from '@jb/ui';
+import {
+  PageHeader,
+  SelectField,
+  Sparkline,
+  StatCard,
+  TextField,
+  formatDate,
+  formatMoney,
+  inputClass,
+  useChartTheme,
+} from '@jb/ui';
 import { usePermissions } from '@/hooks/usePermissions';
 import { D, fmtQty } from '@/lib/num';
 import { useListMasterQuery } from '@/services/masterApi';
 import { usePriceHistoryQuery } from '@/services/purchasesApi';
 import { useDashboardQuery } from '@/services/reportsApi';
 
+type ChartTheme = ReturnType<typeof useChartTheme>;
+
 /**
- * Chart colours: the validated categorical slots 1-3 (blue, orange, aqua) in fixed order, one axis
- * per chart, a legend for 2+ series, and a table view (orange and aqua are under 3:1 on white).
+ * Chart colours come from the theme (`CHART_THEME` in @jb/ui): categorical slots 1-3 (violet,
+ * aqua, orange) in fixed order, validated for light and dark. One axis per chart, a legend for 2+
+ * series, and a table view (aqua and orange are under 3:1 on white).
  */
-const SERIES = { sales: '#257de0', cost: '#f47230', margin: '#00b894' } as const;
-const INK = '#475569';
-const GRID = '#e2e8f0';
+const chartColours = (c: ChartTheme) => ({
+  SERIES: { sales: c.series[0], cost: c.series[1], margin: c.series[2] },
+  INK: c.ink,
+  GRID: c.grid,
+  tip: {
+    contentStyle: {
+      background: c.surface,
+      border: `1px solid ${c.grid}`,
+      borderRadius: 8,
+      fontSize: 12,
+    },
+    labelStyle: { color: c.ink },
+  },
+});
 
 const todayDhaka = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
@@ -40,24 +66,31 @@ const Panel = ({
   title,
   children,
   action,
+  className = '',
 }: {
   title: string;
   children: ReactNode;
   action?: ReactNode;
+  className?: string;
 }) => (
-  <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="font-semibold text-slate-900">{title}</h2>
+  <section className={`rounded-xl border border-line-soft bg-surface shadow-card ${className}`}>
+    <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line-soft px-5 py-3">
+      <h2 className="font-semibold text-fg">{title}</h2>
       {action}
     </div>
-    {children}
+    <div className="p-5">{children}</div>
   </section>
 );
 
+const Empty = ({ children }: { children: ReactNode }) => (
+  <p className="py-8 text-center text-sm text-fg-subtle">{children}</p>
+);
+
 /** Single-series horizontal bars with the value at the bar end; no legend needed. */
-const Bars = ({ data }: { data: { label: string; value: string }[] }) =>
-  data.length === 0 ? (
-    <p className="py-8 text-center text-sm text-slate-400">Nothing in this period</p>
+const Bars = ({ data, c }: { data: { label: string; value: string }[]; c: ChartTheme }) => {
+  const { SERIES, INK, tip } = chartColours(c);
+  return data.length === 0 ? (
+    <Empty>Nothing in this period</Empty>
   ) : (
     <ResponsiveContainer width="100%" height={Math.max(120, data.length * 36 + 20)}>
       <BarChart
@@ -74,7 +107,11 @@ const Bars = ({ data }: { data: { label: string; value: string }[] }) =>
           axisLine={false}
           tickLine={false}
         />
-        <Tooltip cursor={{ fill: '#f1f5f9' }} formatter={(v) => formatMoney(Number(v))} />
+        <Tooltip
+          {...tip}
+          cursor={{ fill: c.cursor }}
+          formatter={(v) => formatMoney(Number(v))}
+        />
         <Bar dataKey="v" name="Value" fill={SERIES.sales} radius={[0, 4, 4, 0]} barSize={18}>
           <LabelList
             dataKey="v"
@@ -86,10 +123,20 @@ const Bars = ({ data }: { data: { label: string; value: string }[] }) =>
       </BarChart>
     </ResponsiveContainer>
   );
+};
+
+const alertClass =
+  'flex items-center gap-3 rounded-xl border p-3 text-sm shadow-card transition hover:-translate-y-0.5';
+const ALERT_TONE = {
+  warn: 'border-amber-200 bg-amber-50 text-amber-800',
+  danger: 'border-rose-200 bg-rose-50 text-rose-800',
+} as const;
 
 /** FR-DSH-01..04: the Admin dashboard with date, branch, kitchen and section filters. */
 export const AdminDashboardPage = () => {
   const { can } = usePermissions();
+  const chart = useChartTheme();
+  const { SERIES, INK, GRID, tip } = chartColours(chart);
   const [from, setFrom] = useState(`${todayDhaka().slice(0, 8)}01`);
   const [to, setTo] = useState(todayDhaka());
   const [branchId, setBranch] = useState('');
@@ -131,6 +178,16 @@ export const AdminDashboardPage = () => {
     [data],
   );
   const dots = daily.length < 20 ? { r: 4 } : false;
+  const range = daily.length ? `${daily[0]!.label} to ${daily[daily.length - 1]!.label}` : '';
+  const spark = (key: 's' | 'c' | 'm' | 'w', name: string, color: string, line = false) =>
+    daily.length > 1 ? (
+      <Sparkline
+        values={daily.map((d) => d[key])}
+        color={color}
+        variant={line ? 'line' : 'bars'}
+        label={`Daily ${name}, ${range}`}
+      />
+    ) : undefined;
   const card = (k: 'purchase' | 'productionCost' | 'sales' | 'wasteCost') => ({
     value: data ? formatMoney(data.period[k]) : '—',
     subtitle: data ? `Today ${formatMoney(data.today[k])}` : undefined,
@@ -149,7 +206,7 @@ export const AdminDashboardPage = () => {
         title="Dashboard"
         description="Purchase, production, sales and margin for the chosen period."
       />
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line-soft bg-surface p-4 shadow-card">
         <div className="w-40">
           <TextField
             label="From"
@@ -198,13 +255,16 @@ export const AdminDashboardPage = () => {
             onChange={(e) => setSection(e.target.value)}
           />
         </div>
-        {isFetching && <span className="pb-2.5 text-xs text-slate-400">Updating…</span>}
+        {isFetching && <span className="pb-2.5 text-xs text-fg-subtle">Updating…</span>}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Purchase" {...card('purchase')} />
-        <StatCard label="Production cost" {...card('productionCost')} />
-        <StatCard label="Sales" {...card('sales')} />
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard label="Sales" {...card('sales')} chart={spark('s', 'sales', SERIES.sales)} />
+        <StatCard
+          label="Production cost"
+          {...card('productionCost')}
+          chart={spark('c', 'production cost', SERIES.cost, true)}
+        />
         <StatCard
           label="Gross margin"
           value={
@@ -217,7 +277,9 @@ export const AdminDashboardPage = () => {
               ? `Today ${formatMoney(data.today.grossMargin)} · ${data.today.marginPct ?? '—'}%`
               : 'Sales minus cost of goods sold'
           }
+          chart={spark('m', 'margin', SERIES.margin)}
         />
+        <StatCard label="Purchase" {...card('purchase')} />
         <StatCard
           label="Stock value"
           value={
@@ -231,25 +293,24 @@ export const AdminDashboardPage = () => {
               : undefined
           }
         />
-        <StatCard label="Waste cost" {...card('wasteCost')} />
+        <StatCard
+          label="Waste cost"
+          {...card('wasteCost')}
+          chart={spark('w', 'waste', INK, true)}
+        />
       </div>
 
       {anyAlert && (
-        <section className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+        <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {alerts.pendingApprovals > 0 && (
-            <Link
-              to="/approvals"
-              className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800 hover:shadow-card"
-            >
-              <ClipboardCheck className="h-4 w-4" /> {alerts.pendingApprovals} waiting for approval
+            <Link to="/approvals" className={`${alertClass} ${ALERT_TONE.warn} font-semibold`}>
+              <ClipboardCheck className="h-4 w-4 shrink-0" /> {alerts.pendingApprovals} waiting
+              for approval
             </Link>
           )}
           {alerts.unmappedSales > 0 && (
-            <Link
-              to="/sales/mapping"
-              className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800 hover:shadow-card"
-            >
-              <AlertTriangle className="h-4 w-4" /> {alerts.unmappedSales} sale line
+            <Link to="/sales/mapping" className={`${alertClass} ${ALERT_TONE.warn} font-semibold`}>
+              <AlertTriangle className="h-4 w-4 shrink-0" /> {alerts.unmappedSales} sale line
               {alerts.unmappedSales === 1 ? '' : 's'} need item mapping
             </Link>
           )}
@@ -257,9 +318,9 @@ export const AdminDashboardPage = () => {
             <Link
               key={b.id}
               to={`/oil-batches/${b.id}`}
-              className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 hover:shadow-card"
+              className={`${alertClass} ${ALERT_TONE.warn}`}
             >
-              <Droplets className="h-4 w-4" /> {b.number} ({b.material}) open since{' '}
+              <Droplets className="h-4 w-4 shrink-0" /> {b.number} ({b.material}) open since{' '}
               {formatDate(b.date)}
             </Link>
           ))}
@@ -271,9 +332,12 @@ export const AdminDashboardPage = () => {
                   ? `/finished-stock?item=${a.object.id}`
                   : `/stock/live?material=${a.object.id}`
               }
-              className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-sm hover:shadow-card ${a.type === 'out' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}
+              className={`${alertClass} justify-between ${a.type === 'out' ? ALERT_TONE.danger : ALERT_TONE.warn}`}
             >
-              <span className="font-semibold">{a.object.name}</span>
+              <span className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                {a.object.name}
+              </span>
               <span>
                 {a.type === 'out' ? 'Out of stock' : `${fmtQty(a.qty, a.object.unit)} left`}
               </span>
@@ -288,7 +352,7 @@ export const AdminDashboardPage = () => {
           <button
             type="button"
             onClick={() => setAsTable((t) => !t)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-brand"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-fg-muted hover:text-brand-fg"
           >
             <Table2 className="h-4 w-4" /> {asTable ? 'Show chart' : 'Show table'}
           </button>
@@ -297,7 +361,7 @@ export const AdminDashboardPage = () => {
         {asTable ? (
           <div className="max-h-80 overflow-y-auto">
             <table className="min-w-full text-sm">
-              <thead className="text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <thead className="text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="py-1">Date</th>
                   <th className="py-1 text-right">Sales</th>
@@ -305,21 +369,29 @@ export const AdminDashboardPage = () => {
                   <th className="py-1 text-right">Margin</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {data?.daily.map((d) => (
                   <tr key={d.date}>
                     <td className="py-1">{formatDate(d.date)}</td>
-                    <td className="py-1 text-right">{formatMoney(d.sales)}</td>
-                    <td className="py-1 text-right">{formatMoney(d.productionCost)}</td>
-                    <td className="py-1 text-right">{formatMoney(d.margin)}</td>
+                    <td className="py-1 text-right tabular-nums">{formatMoney(d.sales)}</td>
+                    <td className="py-1 text-right tabular-nums">
+                      {formatMoney(d.productionCost)}
+                    </td>
+                    <td className="py-1 text-right tabular-nums">{formatMoney(d.margin)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={daily} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+          <ResponsiveContainer width="100%" height={300}>
+            <ComposedChart data={daily} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={SERIES.sales} stopOpacity={0.28} />
+                  <stop offset="100%" stopColor={SERIES.sales} stopOpacity={0} />
+                </linearGradient>
+              </defs>
               <CartesianGrid stroke={GRID} vertical={false} />
               <XAxis
                 dataKey="label"
@@ -336,16 +408,18 @@ export const AdminDashboardPage = () => {
                 width={72}
               />
               <Tooltip
+                {...tip}
                 formatter={(v) => formatMoney(Number(v))}
                 labelFormatter={(_l, p) => (p?.[0] ? formatDate(String(p[0].payload.date)) : '')}
               />
-              <Legend wrapperStyle={{ fontSize: 12, color: INK }} />
-              <Line
+              <Legend itemSorter={null} wrapperStyle={{ fontSize: 12, color: INK }} />
+              <Area
                 type="monotone"
                 dataKey="s"
                 name="Sales"
                 stroke={SERIES.sales}
                 strokeWidth={2}
+                fill="url(#salesFill)"
                 dot={dots}
                 activeDot={{ r: 5 }}
               />
@@ -367,24 +441,24 @@ export const AdminDashboardPage = () => {
                 dot={dots}
                 activeDot={{ r: 5 }}
               />
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         )}
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid gap-5 xl:grid-cols-3">
         <Panel title="Purchase by category">
-          <Bars data={data?.purchaseByCategory ?? []} />
+          <Bars data={data?.purchaseByCategory ?? []} c={chart} />
         </Panel>
         <Panel title="Purchase by supplier">
-          <Bars data={data?.purchaseBySupplier ?? []} />
+          <Bars data={data?.purchaseBySupplier ?? []} c={chart} />
         </Panel>
         <Panel title="Production cost by section">
-          <Bars data={data?.productionBySection ?? []} />
+          <Bars data={data?.productionBySection ?? []} c={chart} />
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="Waste and staff meals">
           {daily.some((d) => d.w > 0 || d.sm > 0) ? (
             <ResponsiveContainer width="100%" height={240}>
@@ -404,8 +478,12 @@ export const AdminDashboardPage = () => {
                   tickLine={false}
                   width={64}
                 />
-                <Tooltip formatter={(v) => formatMoney(Number(v))} cursor={{ fill: '#f1f5f9' }} />
-                <Legend wrapperStyle={{ fontSize: 12, color: INK }} />
+                <Tooltip
+                  {...tip}
+                  formatter={(v) => formatMoney(Number(v))}
+                  cursor={{ fill: chart.cursor }}
+                />
+                <Legend itemSorter={null} wrapperStyle={{ fontSize: 12, color: INK }} />
                 <Bar
                   dataKey="w"
                   name="Waste"
@@ -423,9 +501,7 @@ export const AdminDashboardPage = () => {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="py-8 text-center text-sm text-slate-400">
-              No waste or staff meals in this period
-            </p>
+            <Empty>No waste or staff meals in this period</Empty>
           )}
         </Panel>
         <Panel title="Items by margin">
@@ -440,18 +516,18 @@ export const AdminDashboardPage = () => {
                 .filter(([, list]) => list.length > 0)
                 .map(([label, list]) => (
                   <div key={label}>
-                    <p className="mb-1 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                    <p className="mb-2 text-xs font-bold tracking-wider text-fg-muted uppercase">
                       {label}
                     </p>
-                    <ol className="space-y-1 text-sm">
+                    <ol className="divide-y divide-line-soft text-sm">
                       {list.map((i) => (
-                        <li key={i.label} className="flex justify-between gap-2">
-                          <span className="truncate text-slate-800">{i.label}</span>
+                        <li key={i.label} className="flex justify-between gap-2 py-1.5">
+                          <span className="truncate text-fg-2">{i.label}</span>
                           <span
-                            className={`font-semibold whitespace-nowrap ${D(i.margin).lt(0) ? 'text-rose-700' : 'text-slate-900'}`}
+                            className={`font-semibold whitespace-nowrap tabular-nums ${D(i.margin).lt(0) ? 'text-rose-700' : 'text-fg'}`}
                           >
                             {formatMoney(i.margin)}{' '}
-                            <span className="text-xs font-normal text-slate-500">
+                            <span className="text-xs font-normal text-fg-muted">
                               {i.marginPct ?? '—'}%
                             </span>
                           </span>
@@ -462,7 +538,7 @@ export const AdminDashboardPage = () => {
                 ))}
             </div>
           ) : (
-            <p className="py-8 text-center text-sm text-slate-400">No sales in this period</p>
+            <Empty>No sales in this period</Empty>
           )}
         </Panel>
       </div>
@@ -471,25 +547,25 @@ export const AdminDashboardPage = () => {
         <Panel
           title="Price trend"
           action={
-            <select
-              className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
-              aria-label="Material"
-              value={materialId}
-              onChange={(e) => setMaterial(e.target.value)}
-            >
-              <option value="">Pick a material</option>
-              {materials.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+            <div className="w-56 shrink-0">
+              <select
+                className={`${inputClass()} h-9`}
+                aria-label="Material"
+                value={materialId}
+                onChange={(e) => setMaterial(e.target.value)}
+              >
+                <option value="">Pick a material</option>
+                {materials.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           }
         >
           {!materialId ? (
-            <p className="py-6 text-center text-sm text-slate-400">
-              Pick a material to see what it cost per purchase
-            </p>
+            <Empty>Pick a material to see what it cost per purchase</Empty>
           ) : prices.data && prices.data.points.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
               <LineChart
@@ -515,6 +591,7 @@ export const AdminDashboardPage = () => {
                   tickFormatter={(v) => `৳${v}`}
                 />
                 <Tooltip
+                  {...tip}
                   formatter={(v) => `৳${Number(v).toFixed(2)}/${prices.data!.material.baseUnit}`}
                   labelFormatter={(_l, p) =>
                     p?.[0]
@@ -533,9 +610,7 @@ export const AdminDashboardPage = () => {
               </LineChart>
             </ResponsiveContainer>
           ) : (
-            <p className="py-6 text-center text-sm text-slate-400">
-              No approved purchases of it in this period
-            </p>
+            <Empty>No approved purchases of it in this period</Empty>
           )}
         </Panel>
       )}

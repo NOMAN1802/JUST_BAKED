@@ -31,15 +31,15 @@ export const RolesPage = () => {
       header: 'Role',
       render: (r) => (
         <div>
-          <p className="font-semibold text-slate-900">
+          <p className="font-semibold text-fg">
             {r.name}
             {r.isSystem && (
-              <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 uppercase">
+              <span className="ml-2 rounded bg-surface-3 px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted uppercase">
                 Built-in
               </span>
             )}
           </p>
-          <p className="text-xs text-slate-400">{r.description}</p>
+          <p className="text-xs text-fg-subtle">{r.description}</p>
         </div>
       ),
     },

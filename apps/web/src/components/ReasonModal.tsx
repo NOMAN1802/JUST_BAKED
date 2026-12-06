@@ -51,13 +51,13 @@ const ReasonForm = ({
       }
     >
       <label className="block space-y-1.5">
-        <span className="text-sm font-medium text-slate-700">Reason</span>
+        <span className="text-sm font-medium text-fg-2">Reason</span>
         <textarea
           autoFocus
           rows={3}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand focus:ring-4 focus:ring-brand/20 focus:outline-none"
+          className="block w-full rounded-lg border border-line-strong px-3 py-2 text-sm shadow-sm focus:border-brand focus:ring-4 focus:ring-brand/20 focus:outline-none"
           placeholder="This is saved with the record and in the audit log"
         />
       </label>

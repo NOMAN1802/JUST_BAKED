@@ -157,7 +157,7 @@ export const RecipeFormPage = () => {
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       <Link
         to={id ? `/recipes/${id}` : '/recipes'}
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> {id ? existing?.foodItem.name : 'Recipes'}
       </Link>
@@ -175,7 +175,7 @@ export const RecipeFormPage = () => {
         }
       />
 
-      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
         <SelectField
           label="Food item"
           required
@@ -211,11 +211,11 @@ export const RecipeFormPage = () => {
         <TextField label="Note" error={errs.note?.message} {...register('note')} />
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-semibold text-slate-900">Ingredients</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="font-semibold text-fg">Ingredients</h2>
+            <p className="text-xs text-fg-muted">
               Raw materials come from store stock; prepared items (dough, sauce) from finished
               stock.
             </p>
@@ -234,7 +234,7 @@ export const RecipeFormPage = () => {
         )}
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <thead className="text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>
                 <th className="py-2 pr-2">Ingredient</th>
                 <th className="px-2 py-2">Quantity</th>
@@ -251,7 +251,7 @@ export const RecipeFormPage = () => {
                 const per = choices.find((c) => c.unit.id === l?.unitId)?.perUnit;
                 const e = errs.lines?.[i] ?? {};
                 return (
-                  <tr key={f.id} className="border-t border-slate-100">
+                  <tr key={f.id} className="border-t border-line-soft">
                     <td className="min-w-64 py-2 pr-2">
                       <select
                         className={inputClass(!!e.ingredientId)}
@@ -311,7 +311,7 @@ export const RecipeFormPage = () => {
                         per &&
                         l?.qty &&
                         !per.eq(1) && (
-                          <p className="mt-1 text-xs text-slate-400">
+                          <p className="mt-1 text-xs text-fg-subtle">
                             = {fmtQty(D(l.qty).times(per).toFixed(), base.symbol)}
                           </p>
                         )
@@ -334,7 +334,7 @@ export const RecipeFormPage = () => {
                     </td>
                     <td className="w-36 px-2 py-2 pt-4">
                       {base?.reusable ? (
-                        <label className="inline-flex items-center gap-2 text-sm text-slate-600">
+                        <label className="inline-flex items-center gap-2 text-sm text-fg-2">
                           <input
                             type="checkbox"
                             className="h-4 w-4 accent-brand"
@@ -343,7 +343,7 @@ export const RecipeFormPage = () => {
                           Oil batch
                         </label>
                       ) : (
-                        <span className="text-slate-300">—</span>
+                        <span className="text-fg-subtle">—</span>
                       )}
                       {e.fromOilBatch && (
                         <p className="mt-1 text-xs text-danger">{e.fromOilBatch.message}</p>
@@ -367,11 +367,11 @@ export const RecipeFormPage = () => {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-semibold text-slate-900">Default extra costs</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="font-semibold text-fg">Default extra costs</h2>
+            <p className="text-xs text-fg-muted">
               Gas, labour, packaging… Production starts with these and staff can change them.
               Monthly amounts are spread at month end instead.
             </p>
@@ -390,7 +390,7 @@ export const RecipeFormPage = () => {
             Add cost
           </Button>
         </div>
-        {extras.fields.length === 0 && <p className="text-sm text-slate-400">No extra costs</p>}
+        {extras.fields.length === 0 && <p className="text-sm text-fg-subtle">No extra costs</p>}
         {extras.fields.map((f, i) => {
           const t = costTypes.find((x) => x.id === watchedExtras?.[i]?.extraCostTypeId);
           const e = errs.extraCosts?.[i] ?? {};
@@ -423,7 +423,7 @@ export const RecipeFormPage = () => {
                     aria-label={`Extra cost value ${i + 1}`}
                     {...register(`extraCosts.${i}.value`)}
                   />
-                  <span className="absolute top-2.5 right-3 text-xs text-slate-400">
+                  <span className="absolute top-2.5 right-3 text-xs text-fg-subtle">
                     {t?.chargeMethod === 'percent_of_material' ? '%' : '৳/batch'}
                   </span>
                 </div>
@@ -433,7 +433,7 @@ export const RecipeFormPage = () => {
                   </p>
                 )}
               </div>
-              <p className="hidden pt-2.5 text-xs text-slate-500 sm:block">
+              <p className="hidden pt-2.5 text-xs text-fg-muted sm:block">
                 {t ? CHARGE_METHOD_LABELS[t.chargeMethod] : ''}
               </p>
               <Button

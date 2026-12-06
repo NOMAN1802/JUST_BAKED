@@ -54,7 +54,7 @@ export const LeftoversPage = () => {
     {
       key: 'item',
       header: 'Food item',
-      render: (l) => <span className="font-semibold text-slate-900">{l.foodItem.name}</span>,
+      render: (l) => <span className="font-semibold text-fg">{l.foodItem.name}</span>,
     },
     {
       key: 'qty',

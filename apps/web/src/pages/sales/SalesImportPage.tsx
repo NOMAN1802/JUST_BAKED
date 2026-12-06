@@ -30,7 +30,7 @@ import {
 const STATUS = {
   new: { label: 'New', tone: 'bg-emerald-50 text-emerald-700' },
   needs_mapping: { label: 'Needs mapping', tone: 'bg-amber-50 text-amber-700' },
-  duplicate: { label: 'Already imported', tone: 'bg-slate-100 text-slate-500' },
+  duplicate: { label: 'Already imported', tone: 'bg-surface-3 text-fg-muted' },
   invalid: { label: 'Error', tone: 'bg-rose-50 text-rose-700' },
 } as const;
 
@@ -88,7 +88,7 @@ export const SalesImportPage = () => {
     <div className="space-y-5">
       <Link
         to="/sales/runs"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Sales import
       </Link>
@@ -96,8 +96,8 @@ export const SalesImportPage = () => {
         title="Import a sales file"
         description="CSV or Excel, one row per sale line, with a header row: sale_date (DD/MM/YYYY), receipt_no, item_code or item_name, quantity and net_amount are needed."
       />
-      <section className="flex flex-wrap items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <label className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-brand px-5 font-semibold text-brand hover:bg-brand-light/40">
+      <section className="flex flex-wrap items-end gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+        <label className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-brand px-5 font-semibold text-brand-fg hover:bg-brand-light/40">
           <FileUp className="h-5 w-5" />
           {file ? file.name : 'Choose a .csv or .xlsx file'}
           <input
@@ -124,8 +124,8 @@ export const SalesImportPage = () => {
       </section>
 
       {preview && (
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-slate-900">Columns</h2>
+        <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+          <h2 className="font-semibold text-fg">Columns</h2>
           {preview.missingColumns.length > 0 && (
             <p className="text-sm text-amber-700">
               Match {preview.missingColumns.join(', ')} to a column of the file, then check again.
@@ -134,7 +134,7 @@ export const SalesImportPage = () => {
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {SALE_FIELDS.map((f: SaleField) => (
               <label key={f} className="text-sm">
-                <span className="mb-1 block font-semibold text-slate-700">
+                <span className="mb-1 block font-semibold text-fg-2">
                   {f}
                   {SALE_FIELD_REQUIRED.includes(f) && <span className="text-danger"> *</span>}
                 </span>
@@ -176,7 +176,7 @@ export const SalesImportPage = () => {
       {c && preview.missingColumns.length === 0 && (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-semibold text-slate-900">{c.total} rows:</span>
+            <span className="font-semibold text-fg">{c.total} rows:</span>
             {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((k) => (
               <span
                 key={k}
@@ -186,9 +186,9 @@ export const SalesImportPage = () => {
               </span>
             ))}
           </div>
-          <div className="relative overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <table className="min-w-full divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+          <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+            <table className="min-w-full divide-y divide-line-soft text-sm">
+              <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="px-4 py-2">Row</th>
                   <th className="px-4 py-2">Status</th>
@@ -198,10 +198,10 @@ export const SalesImportPage = () => {
                   <th className="px-4 py-2 text-right">Net amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {preview.rows.map((r) => (
                   <tr key={r.rowNo}>
-                    <td className="px-4 py-2 text-slate-500">{r.rowNo}</td>
+                    <td className="px-4 py-2 text-fg-muted">{r.rowNo}</td>
                     <td className="px-4 py-2">
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${STATUS[r.status].tone}`}
@@ -216,12 +216,12 @@ export const SalesImportPage = () => {
                     </td>
                     <td className="px-4 py-2 whitespace-nowrap">
                       {r.saleDate ? formatDate(r.saleDate) : '—'}
-                      <span className="block text-xs text-slate-400">{r.receiptNo}</span>
+                      <span className="block text-xs text-fg-subtle">{r.receiptNo}</span>
                     </td>
                     <td className="px-4 py-2">
                       {r.foodItem ? r.foodItem.name : (r.itemCode ?? r.itemName ?? '—')}
                       {r.foodItem && r.itemCode && (
-                        <span className="block text-xs text-slate-400">{r.itemCode}</span>
+                        <span className="block text-xs text-fg-subtle">{r.itemCode}</span>
                       )}
                     </td>
                     <td className="px-4 py-2 text-right">{r.qty ? fmtQty(r.qty) : '—'}</td>
@@ -234,12 +234,12 @@ export const SalesImportPage = () => {
             </table>
           </div>
           {c.total > preview.rows.length && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-fg-muted">
               Showing the first {preview.rows.length} rows, errors first.
             </p>
           )}
           <div className="flex items-center justify-end gap-3">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-fg-2">
               {c.new + c.needs_mapping} line{c.new + c.needs_mapping === 1 ? '' : 's'} will be saved
               {c.needs_mapping ? ` (${c.needs_mapping} wait for mapping)` : ''}
               {c.invalid ? `; ${c.invalid} with errors can be downloaded afterwards` : ''}.

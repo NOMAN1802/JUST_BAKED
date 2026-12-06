@@ -25,7 +25,7 @@ export const PurchaseDetailPage = () => {
   const [remove] = useDeletePurchaseMutation();
   const [asking, setAsking] = useState<'reject' | 'reverse' | null>(null);
 
-  if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading…</p>;
   if (!p) return <p className="text-sm text-danger">{errorMessage(error, 'Purchase not found')}</p>;
 
   const isAdmin = user?.role.code === 'admin';
@@ -64,7 +64,7 @@ export const PurchaseDetailPage = () => {
     <>
       <Link
         to="/purchases"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Purchases
       </Link>
@@ -85,9 +85,9 @@ export const PurchaseDetailPage = () => {
             </div>
           )}
 
-          <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <table className="min-w-full divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+            <table className="min-w-full divide-y divide-line-soft text-sm">
+              <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="px-4 py-3">Material</th>
                   <th className="px-4 py-3 text-right">Quantity</th>
@@ -98,17 +98,17 @@ export const PurchaseDetailPage = () => {
                   <th className="px-4 py-3">Price tag</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {p.lines.map((l) => (
                   <tr key={l.id}>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{l.material.name}</p>
-                      <p className="font-mono text-xs text-slate-400">{l.material.code}</p>
+                      <p className="font-semibold text-fg">{l.material.name}</p>
+                      <p className="font-mono text-xs text-fg-subtle">{l.material.code}</p>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       {fmtQty(l.qty, l.unit.symbol)}
                       {l.unit.symbol !== l.material.baseUnit && (
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-fg-subtle">
                           = {fmtQty(l.baseQty, l.material.baseUnit)}
                         </p>
                       )}
@@ -126,22 +126,22 @@ export const PurchaseDetailPage = () => {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">{formatMoney(l.lineValue)}</td>
-                    <td className="px-4 py-3 text-right text-slate-500">
+                    <td className="px-4 py-3 text-right text-fg-muted">
                       {D(l.chargeShare).isZero() ? '—' : formatMoney(l.chargeShare)}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-slate-900">
+                    <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-fg">
                       {fmtRate(l.landedUnitCost, l.material.baseUnit)}
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       {l.lot ? (
                         <span>
                           <span className="font-mono font-semibold">{l.lot.lotNo}</span>
-                          <span className="block text-slate-400">
+                          <span className="block text-fg-subtle">
                             {fmtQty(l.lot.qtyRemaining, l.material.baseUnit)} left
                           </span>
                         </span>
                       ) : (
-                        <span className="text-slate-400">After approval</span>
+                        <span className="text-fg-subtle">After approval</span>
                       )}
                     </td>
                   </tr>
@@ -151,11 +151,11 @@ export const PurchaseDetailPage = () => {
           </section>
 
           <section className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-              <h2 className="mb-2 font-semibold text-slate-900">Extra charges</h2>
-              {p.charges.length === 0 && <p className="text-slate-400">None</p>}
+            <div className="rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+              <h2 className="mb-2 font-semibold text-fg">Extra charges</h2>
+              {p.charges.length === 0 && <p className="text-fg-subtle">None</p>}
               {p.charges.map((c) => (
-                <p key={c.id} className="flex justify-between text-slate-600">
+                <p key={c.id} className="flex justify-between text-fg-2">
                   <span className="capitalize">
                     {c.kind}
                     {c.label ? ` · ${c.label}` : ''}
@@ -163,16 +163,16 @@ export const PurchaseDetailPage = () => {
                   <span>{formatMoney(c.amount)}</span>
                 </p>
               ))}
-              {p.note && <p className="mt-3 rounded-lg bg-slate-50 p-2 text-slate-600">{p.note}</p>}
+              {p.note && <p className="mt-3 rounded-lg bg-surface-2 p-2 text-fg-2">{p.note}</p>}
             </div>
-            <div className="space-y-1 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-              <p className="flex justify-between text-slate-600">
+            <div className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+              <p className="flex justify-between text-fg-2">
                 Items <span>{formatMoney(p.subtotal)}</span>
               </p>
-              <p className="flex justify-between text-slate-600">
+              <p className="flex justify-between text-fg-2">
                 Extra charges <span>{formatMoney(p.chargesTotal)}</span>
               </p>
-              <p className="flex justify-between border-t border-slate-100 pt-2 text-base font-bold text-slate-900">
+              <p className="flex justify-between border-t border-line-soft pt-2 text-base font-bold text-fg">
                 Total <span>{formatMoney(p.total)}</span>
               </p>
             </div>
@@ -219,7 +219,7 @@ export const PurchaseDetailPage = () => {
               )}
               {canDecide &&
                 (own && !isAdmin ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-muted">
                     You entered this purchase, so another approver must decide.
                   </p>
                 ) : (

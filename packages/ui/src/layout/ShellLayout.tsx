@@ -8,16 +8,16 @@ export interface ShellLayoutProps {
   children: ReactNode;
 }
 
-/** App frame based on INV-KINPOWER: dark sidebar, sticky top bar, scrollable content area. */
+/** App frame based on INV-KINPOWER: sidebar, sticky top bar, scrollable content area. */
 export const ShellLayout = ({ sidebar, topbar, children }: ShellLayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-50">
+    <div className="flex h-screen w-full overflow-hidden bg-canvas">
       <Sidebar {...sidebar} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar {...topbar} onMenuClick={() => setSidebarOpen(true)} />
-        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-slate-50/60 px-4 py-6 lg:px-8">
+        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-canvas px-4 py-6 lg:px-8">
           <div className="space-y-8">{children}</div>
         </main>
       </div>

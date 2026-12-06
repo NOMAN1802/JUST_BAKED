@@ -141,7 +141,7 @@ const MasterList = ({ resource }: { resource: MasterResourceKey }) => {
     <>
       <Link
         to="/setup"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Setup
       </Link>
@@ -183,7 +183,7 @@ const MasterList = ({ resource }: { resource: MasterResourceKey }) => {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
           <input
             type="search"
             value={search}

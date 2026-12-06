@@ -43,18 +43,18 @@ export const SetupHubPage = () => {
       {can('settings:view') && (
         <Link
           to="/setup/settings"
-          className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand hover:shadow-card"
+          className="flex items-center gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card transition hover:border-brand hover:shadow-card"
         >
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand-fg">
             <Settings2 className="h-5 w-5" />
           </span>
           <div className="flex-1">
-            <p className="font-semibold text-slate-900">Company and system settings</p>
-            <p className="text-sm text-slate-500">
+            <p className="font-semibold text-fg">Company and system settings</p>
+            <p className="text-sm text-fg-muted">
               Company name and logo, sign-in security, oil, variance and approval limits.
             </p>
           </div>
-          <ChevronRight className="h-5 w-5 text-slate-400" />
+          <ChevronRight className="h-5 w-5 text-fg-subtle" />
         </Link>
       )}
 
@@ -64,24 +64,24 @@ export const SetupHubPage = () => {
         return (
           <section key={g.title} className="space-y-3">
             <div>
-              <h2 className="flex items-center gap-2 text-sm font-bold tracking-wider text-slate-500 uppercase">
+              <h2 className="flex items-center gap-2 text-sm font-bold tracking-wider text-fg-muted uppercase">
                 {g.title === 'Organisation' && <Building2 className="h-4 w-4" />}
                 {g.title}
               </h2>
-              <p className="text-sm text-slate-400">{g.description}</p>
+              <p className="text-sm text-fg-subtle">{g.description}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {items.map((k) => (
                 <Link
                   key={k}
                   to={`/setup/${k}`}
-                  className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand hover:shadow-card"
+                  className="group rounded-xl border border-line-soft bg-surface p-4 shadow-card transition hover:border-brand hover:shadow-card"
                 >
-                  <p className="flex items-center justify-between font-semibold text-slate-900">
+                  <p className="flex items-center justify-between font-semibold text-fg">
                     {MASTER_CONFIGS[k].title}
-                    <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-brand" />
+                    <ChevronRight className="h-4 w-4 text-fg-subtle group-hover:text-brand-fg" />
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-muted">
                     {MASTER_CONFIGS[k].description}
                   </p>
                 </Link>

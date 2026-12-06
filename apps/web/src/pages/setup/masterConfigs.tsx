@@ -22,9 +22,9 @@ import type { MasterRow } from '@/services/masterApi';
 import { Tag } from './cells';
 import { defineConfig, type MasterConfig } from './types';
 
-const strong = (v: string) => <span className="font-semibold text-slate-900">{v}</span>;
+const strong = (v: string) => <span className="font-semibold text-fg">{v}</span>;
 const mono = (v: string) => (
-  <span className="font-mono text-xs font-semibold text-slate-700">{v}</span>
+  <span className="font-mono text-xs font-semibold text-fg-2">{v}</span>
 );
 const unitLabel = (u: MasterRow) => `${String(u.symbol)} (${String(u.name)})`;
 const materialLabel = (m: MasterRow) => `${String(m.code)} · ${String(m.name)}`;
@@ -191,7 +191,7 @@ export const MASTER_CONFIGS: Record<MasterResourceKey, MasterConfig> = {
           <span>
             {r.baseUnit.symbol}
             {r.purchaseUnits.length > 0 && (
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-fg-subtle">
                 {' '}
                 · buy in {r.purchaseUnits.map((u) => u.symbol).join(', ')}
               </span>
