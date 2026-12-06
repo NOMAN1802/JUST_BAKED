@@ -43,7 +43,7 @@ export const OilBatchesPage = () => {
     {
       key: 'oil',
       header: 'Oil',
-      render: (b) => <span className="font-semibold text-slate-900">{b.material.name}</span>,
+      render: (b) => <span className="font-semibold text-fg">{b.material.name}</span>,
     },
     {
       key: 'qty',

@@ -61,9 +61,9 @@ export const MonthEndPage = () => {
           onChange={(e) => e.target.value && setMonth(e.target.value)}
         />
       </div>
-      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-100 text-sm">
-          <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+      <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <table className="min-w-full divide-y divide-line-soft text-sm">
+          <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>
               <th className="px-4 py-3">Monthly cost</th>
               <th className="px-4 py-3">Applies to</th>
@@ -71,17 +71,17 @@ export const MonthEndPage = () => {
               <th className="px-4 py-3">Spread</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-soft">
             {isFetching && !data && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={4} className="px-4 py-8 text-center text-fg-subtle">
                   Loading…
                 </td>
               </tr>
             )}
             {data && data.types.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={4} className="px-4 py-8 text-center text-fg-subtle">
                   No extra cost type is charged as a monthly amount. Add one in Setup → Extra cost
                   types.
                 </td>
@@ -89,8 +89,8 @@ export const MonthEndPage = () => {
             )}
             {data?.types.map((t) => (
               <tr key={t.id}>
-                <td className="px-4 py-3 font-semibold text-slate-900">{t.name}</td>
-                <td className="px-4 py-3 text-slate-600">
+                <td className="px-4 py-3 font-semibold text-fg">{t.name}</td>
+                <td className="px-4 py-3 text-fg-2">
                   {t.sections.length ? t.sections.join(', ') : 'All sections'}
                 </td>
                 <td className="px-4 py-3 text-right">
@@ -100,7 +100,7 @@ export const MonthEndPage = () => {
                     <input
                       inputMode="decimal"
                       aria-label={`${t.name} amount`}
-                      className="h-10 w-32 rounded-lg border border-slate-300 px-3 text-right"
+                      className="h-10 w-32 rounded-lg border border-line-strong px-3 text-right"
                       value={amounts[t.id] ?? t.defaultValue}
                       onChange={(e) => setAmounts((a) => ({ ...a, [t.id]: e.target.value }))}
                     />
@@ -110,7 +110,7 @@ export const MonthEndPage = () => {
                 </td>
                 <td className="px-4 py-3">
                   {t.spread ? (
-                    <span className="text-slate-600">
+                    <span className="text-fg-2">
                       <StatusBadge status="final" /> over {t.spread.productionCount} production
                       {t.spread.productionCount === 1 ? '' : 's'}
                       {Number(t.spread.unallocated) > 0 && (
@@ -118,14 +118,14 @@ export const MonthEndPage = () => {
                           {formatMoney(t.spread.unallocated)} had no production to carry it
                         </span>
                       )}
-                      <span className="block text-xs text-slate-400">
+                      <span className="block text-xs text-fg-subtle">
                         {t.spread.runBy ? t.spread.runBy.name : 'Scheduled run'} ·{' '}
                         {formatDateTime(t.spread.runAt)}
                       </span>
                     </span>
                   ) : (
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${ended ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${ended ? 'bg-amber-100 text-amber-700' : 'bg-surface-3 text-fg-muted'}`}
                     >
                       {ended ? 'Not spread yet' : 'Month not ended'}
                     </span>
@@ -137,7 +137,7 @@ export const MonthEndPage = () => {
         </table>
       </section>
       {!ended && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-fg-muted">
           {month} has not ended yet. Until it does, the cost breakdown shows an estimate at last
           month's rate.
         </p>

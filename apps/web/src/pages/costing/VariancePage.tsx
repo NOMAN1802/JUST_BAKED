@@ -33,14 +33,14 @@ export const VariancePage = () => {
           <span className="font-mono text-xs font-semibold whitespace-nowrap">
             {r.production.number}
           </span>
-          <span className="block text-xs text-slate-400">{formatDate(r.production.date)}</span>
+          <span className="block text-xs text-fg-subtle">{formatDate(r.production.date)}</span>
         </span>
       ),
     },
     {
       key: 'item',
       header: 'Food item',
-      render: (r) => <span className="font-semibold text-slate-900">{r.foodItem.name}</span>,
+      render: (r) => <span className="font-semibold text-fg">{r.foodItem.name}</span>,
     },
     {
       key: 'est',
@@ -87,7 +87,7 @@ export const VariancePage = () => {
       render: (r) => (
         <span className="whitespace-nowrap">
           {fmtQty(r.actualOutput, r.foodItem.unit)}
-          <span className="block text-xs text-slate-400">plan {fmtQty(r.plannedOutput)}</span>
+          <span className="block text-xs text-fg-subtle">plan {fmtQty(r.plannedOutput)}</span>
         </span>
       ),
     },

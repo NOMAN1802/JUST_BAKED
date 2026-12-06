@@ -5,7 +5,7 @@ import { restoreSession } from '@/features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/hooks/store';
 
 export const FullPageLoader = () => (
-  <div className="flex h-screen items-center justify-center text-slate-400">
+  <div className="flex h-screen items-center justify-center text-fg-subtle">
     <Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" />
   </div>
 );

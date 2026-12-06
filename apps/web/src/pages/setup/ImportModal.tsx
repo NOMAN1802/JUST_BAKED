@@ -77,9 +77,9 @@ export const ImportModal = ({
       }
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
-          <div className="text-sm text-slate-600">
-            <p className="font-semibold text-slate-800">1. Start from the template</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-2 p-4">
+          <div className="text-sm text-fg-2">
+            <p className="font-semibold text-fg">1. Start from the template</p>
             <p>It has the right columns and a “How to fill” sheet.</p>
           </div>
           <Button
@@ -96,12 +96,12 @@ export const ImportModal = ({
           </Button>
         </div>
 
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-brand hover:bg-brand-light/20">
-          <FileSpreadsheet className="h-8 w-8 text-brand" />
-          <span className="text-sm font-semibold text-slate-700">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong p-6 text-center hover:border-brand hover:bg-brand-light/20">
+          <FileSpreadsheet className="h-8 w-8 text-brand-fg" />
+          <span className="text-sm font-semibold text-fg-2">
             {file ? file.name : '2. Choose the filled-in .xlsx file'}
           </span>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-fg-subtle">
             We check every row before anything is saved
           </span>
           <input
@@ -116,7 +116,7 @@ export const ImportModal = ({
           />
         </label>
 
-        {isLoading && !preview && <p className="text-sm text-slate-500">Checking the file…</p>}
+        {isLoading && !preview && <p className="text-sm text-fg-muted">Checking the file…</p>}
 
         {preview && (
           <div className="space-y-3">
@@ -130,15 +130,15 @@ export const ImportModal = ({
                 <p className="text-xs text-sky-700">updates</p>
               </div>
               <div
-                className={`rounded-xl p-3 ${preview.errors.length ? 'bg-rose-50' : 'bg-slate-50'}`}
+                className={`rounded-xl p-3 ${preview.errors.length ? 'bg-rose-50' : 'bg-surface-2'}`}
               >
                 <p
-                  className={`text-2xl font-bold ${preview.errors.length ? 'text-rose-700' : 'text-slate-400'}`}
+                  className={`text-2xl font-bold ${preview.errors.length ? 'text-rose-700' : 'text-fg-subtle'}`}
                 >
                   {preview.errors.length}
                 </p>
                 <p
-                  className={`text-xs ${preview.errors.length ? 'text-rose-700' : 'text-slate-400'}`}
+                  className={`text-xs ${preview.errors.length ? 'text-rose-700' : 'text-fg-subtle'}`}
                 >
                   with errors
                 </p>
@@ -154,7 +154,7 @@ export const ImportModal = ({
             ) : (
               <>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-fg-2">
                     These rows will be skipped. Fix them and import again.
                   </p>
                   <Button
@@ -176,7 +176,7 @@ export const ImportModal = ({
                     <tbody className="divide-y divide-rose-50">
                       {preview.errors.map((e) => (
                         <tr key={e.row}>
-                          <td className="w-16 px-3 py-2 align-top font-mono text-xs text-slate-500">
+                          <td className="w-16 px-3 py-2 align-top font-mono text-xs text-fg-muted">
                             Row {e.row}
                           </td>
                           <td className="px-3 py-2 text-rose-700">

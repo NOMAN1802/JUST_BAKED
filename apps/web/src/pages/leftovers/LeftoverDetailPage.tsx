@@ -17,7 +17,7 @@ export const LeftoverDetailPage = () => {
   const { data: l, isLoading, error } = useGetLeftoverQuery(id!);
   const [act, state] = useLeftoverActionMutation();
   const [rejecting, setRejecting] = useState(false);
-  if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading…</p>;
   if (!l) return <p className="text-sm text-danger">{errorMessage(error, 'Leftover not found')}</p>;
   const canDecide =
     l.status === 'submitted' &&
@@ -35,9 +35,9 @@ export const LeftoverDetailPage = () => {
   };
 
   const row = (label: string, value: React.ReactNode) => (
-    <p className="flex justify-between gap-4 py-1.5 text-slate-600">
+    <p className="flex justify-between gap-4 py-1.5 text-fg-2">
       <span>{label}</span>
-      <span className="text-right font-semibold text-slate-900">{value}</span>
+      <span className="text-right font-semibold text-fg">{value}</span>
     </p>
   );
 
@@ -45,7 +45,7 @@ export const LeftoverDetailPage = () => {
     <div className="mx-auto max-w-2xl space-y-5">
       <Link
         to="/leftovers"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Leftovers
       </Link>
@@ -53,7 +53,7 @@ export const LeftoverDetailPage = () => {
         title={`${l.foodItem.name} · ${l.number}`}
         description={`${formatDate(l.date)} · ${l.kitchen.name}`}
       />
-      <section className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
+      <section className="divide-y divide-line-soft rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
         {row('Status', <StatusBadge status={l.status} />)}
         {row('Quantity', fmtQty(l.qty, l.foodItem.unit))}
         {row(

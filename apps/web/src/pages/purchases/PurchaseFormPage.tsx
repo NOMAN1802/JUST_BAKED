@@ -164,7 +164,7 @@ export const PurchaseFormPage = () => {
 
   if (id && existing && !['draft', 'rejected'].includes(existing.status)) {
     return (
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-fg-muted">
         This purchase is {existing.status} and can no longer be edited.
       </p>
     );
@@ -174,7 +174,7 @@ export const PurchaseFormPage = () => {
     <form onSubmit={onSave(false)} className="space-y-6" noValidate>
       <Link
         to={id ? `/purchases/${id}` : '/purchases'}
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> {id ? existing?.number : 'Purchases'}
       </Link>
@@ -202,7 +202,7 @@ export const PurchaseFormPage = () => {
         }
       />
 
-      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
         <TextField
           label="Date"
           type="date"
@@ -226,9 +226,9 @@ export const PurchaseFormPage = () => {
         />
         <TextField label="Note" error={errs.note?.message} {...register('note')} />
         <div className="sm:col-span-2 lg:col-span-4">
-          <p className="mb-1 text-sm font-medium text-slate-700">Attachment (optional)</p>
+          <p className="mb-1 text-sm font-medium text-fg-2">Attachment (optional)</p>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 font-semibold text-slate-700 hover:border-brand focus-within:ring-2 focus-within:ring-brand">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 font-semibold text-fg-2 hover:border-brand focus-within:ring-2 focus-within:ring-brand">
               <Paperclip className="h-4 w-4" />
               {file ? 'Choose another file' : 'Choose file'}
               <input
@@ -243,9 +243,9 @@ export const PurchaseFormPage = () => {
               />
             </label>
             {file ? (
-              <span className="inline-flex items-center gap-2 text-slate-700">
+              <span className="inline-flex items-center gap-2 text-fg-2">
                 <span className="font-semibold break-all">{file.name}</span>
-                <span className="text-slate-400">{formatBytes(file.size)}</span>
+                <span className="text-fg-subtle">{formatBytes(file.size)}</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -255,12 +255,12 @@ export const PurchaseFormPage = () => {
                 />
               </span>
             ) : existing?.attachment ? (
-              <span className="text-slate-500">
+              <span className="text-fg-muted">
                 Attached: <span className="font-semibold">{existing.attachment.fileName}</span>.
                 A new file replaces it.
               </span>
             ) : (
-              <span className="text-slate-400">
+              <span className="text-fg-subtle">
                 The supplier’s invoice or receipt: PDF, JPEG or PNG, up to 5 MB.
               </span>
             )}
@@ -268,9 +268,9 @@ export const PurchaseFormPage = () => {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-slate-900">Items</h2>
+          <h2 className="font-semibold text-fg">Items</h2>
           <Button
             variant="secondary"
             size="sm"
@@ -285,7 +285,7 @@ export const PurchaseFormPage = () => {
         )}
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <thead className="text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>
                 <th className="py-2 pr-2">Material</th>
                 <th className="px-2 py-2">Unit</th>
@@ -312,7 +312,7 @@ export const PurchaseFormPage = () => {
                 );
                 const lineErr = errs.lines?.[i] ?? {};
                 return (
-                  <tr key={f.id} className="border-t border-slate-100">
+                  <tr key={f.id} className="border-t border-line-soft">
                     <td className="min-w-56 py-2 pr-2">
                       <select
                         className={inputClass(!!lineErr.materialId)}
@@ -363,7 +363,7 @@ export const PurchaseFormPage = () => {
                         factor &&
                         l?.qty &&
                         !factor.eq(1) && (
-                          <p className="mt-1 text-xs text-slate-400">
+                          <p className="mt-1 text-xs text-fg-subtle">
                             = {fmtQty(D(l.qty).times(factor).toFixed(), material.baseUnit.symbol)}
                           </p>
                         )
@@ -380,7 +380,7 @@ export const PurchaseFormPage = () => {
                         <p className="mt-1 text-xs text-danger">{lineErr.unitPrice.message}</p>
                       )}
                     </td>
-                    <td className="w-32 px-2 py-2 pt-4 text-right font-semibold text-slate-800">
+                    <td className="w-32 px-2 py-2 pt-4 text-right font-semibold text-fg">
                       {formatMoney(D(l?.qty).times(D(l?.unitPrice)).toFixed(2))}
                     </td>
                     <td className="w-10 py-2 pl-2">
@@ -402,11 +402,11 @@ export const PurchaseFormPage = () => {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-semibold text-slate-900">Extra charges</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="font-semibold text-fg">Extra charges</h2>
+              <p className="text-xs text-fg-muted">
                 Transport, labour and other costs become part of each item’s cost.
               </p>
             </div>
@@ -420,7 +420,7 @@ export const PurchaseFormPage = () => {
             </Button>
           </div>
           {charges.fields.length === 0 && (
-            <p className="text-sm text-slate-400">No extra charges</p>
+            <p className="text-sm text-fg-subtle">No extra charges</p>
           )}
           {charges.fields.map((f, i) => {
             const e = errs.charges?.[i] ?? {};
@@ -464,18 +464,18 @@ export const PurchaseFormPage = () => {
             );
           })}
         </div>
-        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-          <h2 className="font-semibold text-slate-900">Total</h2>
-          <p className="flex justify-between text-slate-600">
+        <div className="space-y-2 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+          <h2 className="font-semibold text-fg">Total</h2>
+          <p className="flex justify-between text-fg-2">
             Items <span>{formatMoney(totals.subtotal.toFixed(2))}</span>
           </p>
-          <p className="flex justify-between text-slate-600">
+          <p className="flex justify-between text-fg-2">
             Extra charges <span>{formatMoney(totals.extra.toFixed(2))}</span>
           </p>
-          <p className="flex justify-between border-t border-slate-100 pt-2 text-base font-bold text-slate-900">
+          <p className="flex justify-between border-t border-line-soft pt-2 text-base font-bold text-fg">
             Total <span>{formatMoney(totals.total.toFixed(2))}</span>
           </p>
-          <p className="pt-2 text-xs text-slate-400">
+          <p className="pt-2 text-xs text-fg-subtle">
             Landed cost per item and price checks are shown after saving.
           </p>
         </div>

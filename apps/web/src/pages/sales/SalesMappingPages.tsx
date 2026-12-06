@@ -72,7 +72,7 @@ const UnmappedRow = ({
     <tr>
       <td className="px-4 py-3">
         <span className="font-mono text-xs font-semibold">{u.externalCode ?? '—'}</span>
-        <span className="block text-slate-700">{u.externalName ?? ''}</span>
+        <span className="block text-fg-2">{u.externalName ?? ''}</span>
       </td>
       <td className="px-4 py-3 text-right">{u.lines}</td>
       <td className="px-4 py-3 text-right">{fmtQty(u.qty)}</td>
@@ -120,16 +120,16 @@ export const SalesMappingPage = () => {
   const { data: unmapped, isFetching } = useUnmappedItemsQuery();
   const { data: mappings } = useItemMappingsQuery();
   const head =
-    'bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase';
+    'bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase';
   return (
     <>
       <PageHeader
         title="Item mapping"
         description="Sales app items whose code is not a food item code here. Map each one once; its waiting sales import straight away and later ones match on their own."
       />
-      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <h2 className="px-4 pt-4 font-semibold text-slate-900">Waiting for mapping</h2>
-        <table className="mt-2 min-w-full divide-y divide-slate-100 text-sm">
+      <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <h2 className="px-4 pt-4 font-semibold text-fg">Waiting for mapping</h2>
+        <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
           <thead className={head}>
             <tr>
               <th className="px-4 py-2">External item</th>
@@ -140,17 +140,17 @@ export const SalesMappingPage = () => {
               <th className="px-4 py-2">Map to</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-soft">
             {isFetching && !unmapped && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-fg-subtle">
                   Loading…
                 </td>
               </tr>
             )}
             {unmapped?.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-fg-subtle">
                   Nothing is waiting. Every imported item is mapped.
                 </td>
               </tr>
@@ -166,9 +166,9 @@ export const SalesMappingPage = () => {
           </tbody>
         </table>
       </section>
-      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <h2 className="px-4 pt-4 font-semibold text-slate-900">Mappings</h2>
-        <table className="mt-2 min-w-full divide-y divide-slate-100 text-sm">
+      <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <h2 className="px-4 pt-4 font-semibold text-fg">Mappings</h2>
+        <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
           <thead className={head}>
             <tr>
               <th className="px-4 py-2">External code</th>
@@ -177,10 +177,10 @@ export const SalesMappingPage = () => {
               <th className="px-4 py-2">Added</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-soft">
             {mappings?.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-slate-400">
+                <td colSpan={4} className="px-4 py-6 text-center text-fg-subtle">
                   No mappings yet. Items whose code matches a food item code need none.
                 </td>
               </tr>
@@ -189,8 +189,8 @@ export const SalesMappingPage = () => {
               <tr key={m.id}>
                 <td className="px-4 py-2 font-mono text-xs">{m.externalCode ?? '—'}</td>
                 <td className="px-4 py-2">{m.externalName ?? '—'}</td>
-                <td className="px-4 py-2 font-semibold text-slate-900">{m.foodItem.name}</td>
-                <td className="px-4 py-2 text-xs text-slate-500">
+                <td className="px-4 py-2 font-semibold text-fg">{m.foodItem.name}</td>
+                <td className="px-4 py-2 text-xs text-fg-muted">
                   {m.createdBy?.name} · {formatDateTime(m.createdAt)}
                 </td>
               </tr>
@@ -220,7 +220,7 @@ export const ManualSalesPage = () => {
         title="Enter sales"
         description="Type a day's sales per item when they cannot be imported. They take finished stock like imported sales."
       />
-      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2">
+      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2">
         <TextField
           label="Sale date"
           type="date"
@@ -235,7 +235,7 @@ export const ManualSalesPage = () => {
           onChange={(e) => setNote(e.target.value)}
         />
       </section>
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-[1fr_7rem_9rem_2.5rem] items-center gap-2">
             <ItemSelect
@@ -279,7 +279,7 @@ export const ManualSalesPage = () => {
           >
             Add item
           </Button>
-          <p className="text-sm font-semibold text-slate-900">
+          <p className="text-sm font-semibold text-fg">
             Total {formatMoney(total.toFixed(2))}
           </p>
         </div>

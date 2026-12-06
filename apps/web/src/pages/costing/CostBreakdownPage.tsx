@@ -135,16 +135,16 @@ export const CostBreakdownPage = () => {
           still provisional: the oil share is added when the oil batch closes.
         </p>
       )}
-      <div className="relative overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-100 text-sm">
-          <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+      <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <table className="min-w-full divide-y divide-line-soft text-sm">
+          <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>
               <th className="px-4 py-3">{GROUP_LABEL[groupBy]}</th>
               {groupBy === 'item' && <th className="px-3 py-3 text-right">Output</th>}
               {COLS.map((c) => (
                 <th
                   key={c.key}
-                  className={`px-3 py-3 text-right ${c.key === 'totalCost' ? 'bg-slate-100/60' : ''}`}
+                  className={`px-3 py-3 text-right ${c.key === 'totalCost' ? 'bg-surface-3/60' : ''}`}
                   title={c.hint}
                 >
                   {c.label}
@@ -169,17 +169,17 @@ export const CostBreakdownPage = () => {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-soft">
             {isFetching && !data && (
               <tr>
-                <td colSpan={15} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={15} className="px-4 py-10 text-center text-fg-subtle">
                   Loading…
                 </td>
               </tr>
             )}
             {data && data.rows.length === 0 && (
               <tr>
-                <td colSpan={15} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={15} className="px-4 py-10 text-center text-fg-subtle">
                   No approved production in this period
                 </td>
               </tr>
@@ -187,8 +187,8 @@ export const CostBreakdownPage = () => {
             {data?.rows.map((r) => (
               <tr key={r.key}>
                 <td className="px-4 py-2.5">
-                  <span className="font-semibold text-slate-900">{r.label}</span>
-                  <span className="block text-xs text-slate-400">
+                  <span className="font-semibold text-fg">{r.label}</span>
+                  <span className="block text-xs text-fg-subtle">
                     {r.productions} production{r.productions === 1 ? '' : 's'}
                     {r.provisional > 0 && ` · ${r.provisional} provisional`}
                   </span>
@@ -201,18 +201,18 @@ export const CostBreakdownPage = () => {
                 {COLS.map((c) => (
                   <td
                     key={c.key}
-                    className={`px-3 py-2.5 text-right whitespace-nowrap ${c.key === 'totalCost' ? 'font-semibold text-slate-900' : D(r[c.key]).isZero() ? 'text-slate-300' : 'text-slate-700'}`}
+                    className={`px-3 py-2.5 text-right whitespace-nowrap ${c.key === 'totalCost' ? 'font-semibold text-fg' : D(r[c.key]).isZero() ? 'text-fg-subtle' : 'text-fg-2'}`}
                   >
                     {formatMoney(r[c.key])}
                     {c.key === 'extraCost' && D(r.monthlyCost).gt(0) && (
-                      <span className="block text-xs text-slate-400">
+                      <span className="block text-xs text-fg-subtle">
                         incl. {formatMoney(r.monthlyCost)} monthly
                       </span>
                     )}
                   </td>
                 ))}
                 {groupBy === 'item' && (
-                  <td className="px-3 py-2.5 text-right font-bold whitespace-nowrap text-brand-dark">
+                  <td className="px-3 py-2.5 text-right font-bold whitespace-nowrap text-brand-fg">
                     {r.unitCost ? fmtRate(r.unitCost, r.unit ?? '') : '—'}
                   </td>
                 )}
@@ -252,7 +252,7 @@ export const CostBreakdownPage = () => {
             ))}
           </tbody>
           {data && data.rows.length > 0 && (
-            <tfoot className="bg-slate-50 font-semibold text-slate-900">
+            <tfoot className="bg-surface-2 font-semibold text-fg">
               <tr>
                 <td className="px-4 py-2.5">Total</td>
                 {groupBy === 'item' && <td />}
@@ -287,7 +287,7 @@ export const CostBreakdownPage = () => {
         </table>
       </div>
       {anyEstimate && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-fg-muted">
           “Monthly (est.)” is the expected share of monthly costs (rent, electricity…) for months
           not spread yet, at last month’s rate. It is not in the total until month end.
         </p>

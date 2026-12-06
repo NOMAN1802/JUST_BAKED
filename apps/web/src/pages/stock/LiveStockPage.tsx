@@ -60,7 +60,7 @@ export const LiveStockPage = () => {
       header: 'Material',
       render: (r) => (
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-slate-900">{r.material.name}</span>
+          <span className="font-semibold text-fg">{r.material.name}</span>
           <AlertPill alert={r.alert} />
         </div>
       ),
@@ -80,7 +80,7 @@ export const LiveStockPage = () => {
     {
       key: 'limit',
       header: 'Low at',
-      className: 'hidden lg:table-cell text-right text-slate-500',
+      className: 'hidden lg:table-cell text-right text-fg-muted',
       render: (r) => fmtQty(r.material.lowStockLimit, r.material.baseUnit),
     },
     {
@@ -120,7 +120,7 @@ export const LiveStockPage = () => {
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
           <input
             type="search"
             value={search}

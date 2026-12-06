@@ -44,10 +44,10 @@ const Section = ({
   description: string;
   children: ReactNode;
 }) => (
-  <section className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:grid-cols-3">
+  <section className="grid gap-6 rounded-xl border border-line-soft bg-surface p-6 shadow-card lg:grid-cols-3">
     <div>
-      <h2 className="font-semibold text-slate-900">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+      <h2 className="font-semibold text-fg">{title}</h2>
+      <p className="mt-1 text-sm text-fg-muted">{description}</p>
     </div>
     <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">{children}</div>
   </section>
@@ -124,7 +124,7 @@ export const SettingsPage = () => {
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       <Link
         to="/setup"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Setup
       </Link>
@@ -161,18 +161,18 @@ export const SettingsPage = () => {
           {...register(enc('company.name'))}
         />
         <div className="space-y-1.5">
-          <p className="text-sm font-medium text-slate-700">Logo</p>
+          <p className="text-sm font-medium text-fg-2">Logo</p>
           <div className="flex items-center gap-3">
-            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface-2">
               {logo ? (
                 <img src={logo} alt="Company logo" className="h-full w-full object-contain" />
               ) : (
-                <span className="text-xs text-slate-400">None</span>
+                <span className="text-xs text-fg-subtle">None</span>
               )}
             </div>
             {editable && (
               <div className="flex gap-2">
-                <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-fg-2 hover:bg-surface-2">
                   <ImagePlus className="h-4 w-4" /> {logo ? 'Replace' : 'Upload'}
                   <input
                     type="file"
@@ -194,7 +194,7 @@ export const SettingsPage = () => {
               </div>
             )}
           </div>
-          <p className="text-xs text-slate-400">PNG, JPEG or SVG, under 200 KB</p>
+          <p className="text-xs text-fg-subtle">PNG, JPEG or SVG, under 200 KB</p>
         </div>
         {data &&
           (

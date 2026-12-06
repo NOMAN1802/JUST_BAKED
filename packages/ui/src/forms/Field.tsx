@@ -12,7 +12,7 @@ export interface FieldProps {
 export const Field = ({ label, htmlFor, error, hint, required, children }: FieldProps) => (
   <div className="space-y-1.5">
     {label && (
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-fg-2">
         {label}
         {required && <span className="ml-0.5 text-danger">*</span>}
       </label>
@@ -23,7 +23,7 @@ export const Field = ({ label, htmlFor, error, hint, required, children }: Field
         {error}
       </p>
     ) : (
-      hint && <p className="text-xs text-slate-400">{hint}</p>
+      hint && <p className="text-xs text-fg-subtle">{hint}</p>
     )}
   </div>
 );

@@ -123,7 +123,7 @@ const RoleDashboard = () => {
 
       {staleOil.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-bold tracking-wider text-slate-500 uppercase">
+          <h2 className="text-sm font-bold tracking-wider text-fg-muted uppercase">
             Old oil batches
           </h2>
           <div className="grid gap-2 md:grid-cols-2">
@@ -133,7 +133,7 @@ const RoleDashboard = () => {
                 to={`/oil-batches/${b.id}`}
                 className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm transition hover:shadow-card"
               >
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-fg">
                   {b.number} · {b.material.name}
                 </span>
                 <span className="text-amber-700">open since {formatDate(b.date)}</span>
@@ -145,7 +145,7 @@ const RoleDashboard = () => {
 
       {seesStock && alerts && alerts.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-bold tracking-wider text-slate-500 uppercase">
+          <h2 className="text-sm font-bold tracking-wider text-fg-muted uppercase">
             Low and out of stock
           </h2>
           <div className="grid gap-2 md:grid-cols-2">
@@ -159,7 +159,7 @@ const RoleDashboard = () => {
                 }
                 className={`flex items-center justify-between rounded-xl border p-3 text-sm transition hover:shadow-card ${a.type === 'out' ? 'border-rose-200 bg-rose-50' : 'border-amber-200 bg-amber-50'}`}
               >
-                <span className="font-semibold text-slate-900">{a.object.name}</span>
+                <span className="font-semibold text-fg">{a.object.name}</span>
                 <span
                   className={a.type === 'out' ? 'font-semibold text-rose-700' : 'text-amber-700'}
                 >

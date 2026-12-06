@@ -39,8 +39,8 @@ export const RecipesPage = () => {
       header: 'Food item',
       render: (r) => (
         <span>
-          <span className="font-semibold text-slate-900">{r.foodItem.name}</span>
-          <span className="ml-2 font-mono text-xs text-slate-400">{r.foodItem.code}</span>
+          <span className="font-semibold text-fg">{r.foodItem.name}</span>
+          <span className="ml-2 font-mono text-xs text-fg-subtle">{r.foodItem.code}</span>
           {r.foodItem.isPrepared && (
             <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
               Prepared item
@@ -98,7 +98,7 @@ export const RecipesPage = () => {
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
           <input
             type="search"
             value={search}

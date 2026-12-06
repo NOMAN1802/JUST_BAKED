@@ -49,12 +49,12 @@ export const FinishedStockDrawer = ({
       aria-label={row.item.name}
     >
       <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden="true" />
-      <div className="relative flex h-full w-full max-w-3xl flex-col bg-white shadow-xl">
-        <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+      <div className="relative flex h-full w-full max-w-3xl flex-col bg-surface shadow-xl">
+        <div className="flex items-start justify-between border-b border-line-soft px-6 py-4">
           <div>
-            <p className="font-mono text-xs text-slate-400">{row.item.code}</p>
-            <h2 className="text-lg font-bold text-slate-900">{row.item.name}</h2>
-            <p className="text-sm text-slate-500">
+            <p className="font-mono text-xs text-fg-subtle">{row.item.code}</p>
+            <h2 className="text-lg font-bold text-fg">{row.item.name}</h2>
+            <p className="text-sm text-fg-muted">
               {fmtQty(row.qty, unit)} in stock · {formatMoney(row.value)}
               {row.avgCost && ` · average ${fmtRate(row.avgCost, unit)}`}
             </p>
@@ -62,13 +62,13 @@ export const FinishedStockDrawer = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-slate-400 hover:text-slate-700"
+            className="rounded-md p-1 text-fg-subtle hover:text-fg-2"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="flex gap-1 border-b border-slate-100 px-6">
+        <div className="flex gap-1 border-b border-line-soft px-6">
           {(
             [
               ['lots', 'Lots'],
@@ -79,7 +79,7 @@ export const FinishedStockDrawer = ({
               key={k}
               type="button"
               onClick={() => setTab(k)}
-              className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${tab === k ? 'border-brand text-brand' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+              className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${tab === k ? 'border-brand text-brand-fg' : 'border-transparent text-fg-muted hover:text-fg'}`}
             >
               {label}
             </button>
@@ -88,7 +88,7 @@ export const FinishedStockDrawer = ({
         <div className="flex-1 overflow-y-auto p-6">
           {tab === 'lots' && (
             <table className="min-w-full text-sm">
-              <thead className="text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <thead className="text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="py-2">Lot</th>
                   <th className="py-2">Made</th>
@@ -98,10 +98,10 @@ export const FinishedStockDrawer = ({
                   <th className="py-2 text-right">Value</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {lots.data?.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-8 text-center text-fg-subtle">
                       Nothing in stock
                     </td>
                   </tr>
@@ -114,7 +114,7 @@ export const FinishedStockDrawer = ({
                       {l.production ? (
                         <Link
                           to={`/production/${l.production.id}`}
-                          className="text-brand hover:underline"
+                          className="text-brand-fg hover:underline"
                         >
                           {l.production.number}
                         </Link>
@@ -124,7 +124,7 @@ export const FinishedStockDrawer = ({
                     </td>
                     <td className="py-2 text-right whitespace-nowrap">
                       {fmtQty(l.qtyRemaining, unit)}
-                      <span className="block text-xs text-slate-400">of {fmtQty(l.qtyIn)}</span>
+                      <span className="block text-xs text-fg-subtle">of {fmtQty(l.qtyIn)}</span>
                     </td>
                     <td className="py-2 text-right whitespace-nowrap">
                       {fmtRate(l.unitCost, unit)}
@@ -138,7 +138,7 @@ export const FinishedStockDrawer = ({
           {tab === 'ledger' && (
             <div className="space-y-3">
               <table className="min-w-full text-sm">
-                <thead className="text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <thead className="text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                   <tr>
                     <th className="py-2">Date</th>
                     <th className="py-2">Movement</th>
@@ -147,7 +147,7 @@ export const FinishedStockDrawer = ({
                     <th className="py-2 text-right">Balance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line-soft">
                   {ledger.data?.data.map((r) => (
                     <tr key={r.id}>
                       <td className="py-2">{formatDate(r.txnDate)}</td>
@@ -156,12 +156,12 @@ export const FinishedStockDrawer = ({
                         {linkFor(r.txnType, r.txnId) ? (
                           <Link
                             to={linkFor(r.txnType, r.txnId)!}
-                            className="text-xs text-brand hover:underline"
+                            className="text-xs text-brand-fg hover:underline"
                           >
                             {r.txnRef}
                           </Link>
                         ) : (
-                          <span className="text-xs text-slate-400">{r.txnRef}</span>
+                          <span className="text-xs text-fg-subtle">{r.txnRef}</span>
                         )}
                       </td>
                       <td className="py-2 font-mono text-xs">{r.lotNo ?? '—'}</td>
@@ -169,13 +169,13 @@ export const FinishedStockDrawer = ({
                         className={`py-2 text-right whitespace-nowrap ${r.qtyChange.startsWith('-') ? 'text-rose-600' : 'text-emerald-700'}`}
                       >
                         {fmtSignedQty(r.qtyChange, unit)}
-                        <span className="block text-xs text-slate-400">
+                        <span className="block text-xs text-fg-subtle">
                           {formatMoney(r.valueChange)}
                         </span>
                       </td>
                       <td className="py-2 text-right whitespace-nowrap">
                         {fmtQty(r.balanceQty, unit)}
-                        <span className="block text-xs text-slate-400">
+                        <span className="block text-xs text-fg-subtle">
                           {formatMoney(r.balanceValue)}
                         </span>
                       </td>

@@ -39,8 +39,8 @@ export const FinishedStockPage = () => {
       header: 'Food item',
       render: (r) => (
         <span>
-          <span className="font-semibold text-slate-900">{r.item.name}</span>
-          <span className="ml-2 font-mono text-xs text-slate-400">{r.item.code}</span>
+          <span className="font-semibold text-fg">{r.item.name}</span>
+          <span className="ml-2 font-mono text-xs text-fg-subtle">{r.item.code}</span>
         </span>
       ),
     },
@@ -56,7 +56,7 @@ export const FinishedStockPage = () => {
       className: 'text-right',
       render: (r) => (
         <span className="whitespace-nowrap">
-          <span className="font-semibold text-slate-900">{fmtQty(r.qty, r.item.unit)}</span>
+          <span className="font-semibold text-fg">{fmtQty(r.qty, r.item.unit)}</span>
           {r.alert && (
             <span
               className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.alert === 'out' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}
@@ -86,7 +86,7 @@ export const FinishedStockPage = () => {
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-3 left-3 h-4 w-4 text-fg-subtle" />
           <input
             type="search"
             value={search}
@@ -116,9 +116,9 @@ export const FinishedStockPage = () => {
           />
         </div>
         {data && (
-          <p className="pb-2.5 text-sm text-slate-600">
+          <p className="pb-2.5 text-sm text-fg-2">
             Total value{' '}
-            <span className="font-bold text-slate-900">{formatMoney(data.totalValue)}</span>
+            <span className="font-bold text-fg">{formatMoney(data.totalValue)}</span>
           </p>
         )}
       </div>

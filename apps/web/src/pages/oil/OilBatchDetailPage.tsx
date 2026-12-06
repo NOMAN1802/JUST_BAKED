@@ -55,7 +55,7 @@ export const OilBatchDetailPage = () => {
   const [remove] = useDeleteOilBatchMutation();
   const [asking, setAsking] = useState<null | 'reject' | 'refuse' | 'topup' | 'close'>(null);
 
-  if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading…</p>;
   if (!b)
     return <p className="text-sm text-danger">{errorMessage(error, 'Oil batch not found')}</p>;
   const unit = b.material.unit;
@@ -79,7 +79,7 @@ export const OilBatchDetailPage = () => {
     <>
       <Link
         to="/oil-batches"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Oil batches
       </Link>
@@ -128,10 +128,10 @@ export const OilBatchDetailPage = () => {
             />
           </div>
 
-          <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <h2 className="px-4 pt-4 font-semibold text-slate-900">Oil going in</h2>
-            <table className="mt-2 min-w-full divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+            <h2 className="px-4 pt-4 font-semibold text-fg">Oil going in</h2>
+            <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
+              <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="px-4 py-2">What</th>
                   <th className="px-4 py-2">Date</th>
@@ -141,12 +141,12 @@ export const OilBatchDetailPage = () => {
                   <th />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {b.issues.map((i) => (
                   <tr key={i.id}>
                     <td className="px-4 py-2.5">
                       {KIND[i.kind]}
-                      <span className="block text-xs text-slate-400">
+                      <span className="block text-xs text-fg-subtle">
                         {i.createdBy.name}
                         {i.note ? ` · ${i.note}` : ''}
                       </span>
@@ -194,10 +194,10 @@ export const OilBatchDetailPage = () => {
             </table>
           </section>
 
-          <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <h2 className="px-4 pt-4 font-semibold text-slate-900">Productions sharing this oil</h2>
-            <table className="mt-2 min-w-full divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+            <h2 className="px-4 pt-4 font-semibold text-fg">Productions sharing this oil</h2>
+            <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
+              <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
                   <th className="px-4 py-2">Production</th>
                   <th className="px-4 py-2 text-right">Output</th>
@@ -206,10 +206,10 @@ export const OilBatchDetailPage = () => {
                   <th className="px-4 py-2 text-right">Oil cost</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line-soft">
                 {b.links.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
+                    <td colSpan={5} className="px-4 py-6 text-center text-fg-subtle">
                       No approved production has used this batch yet
                     </td>
                   </tr>
@@ -219,7 +219,7 @@ export const OilBatchDetailPage = () => {
                     <td className="px-4 py-2.5">
                       <Link
                         to={`/production/${l.production.id}`}
-                        className="font-semibold text-brand hover:underline"
+                        className="font-semibold text-brand-fg hover:underline"
                       >
                         {l.production.number}
                       </Link>{' '}
@@ -248,37 +248,37 @@ export const OilBatchDetailPage = () => {
           </section>
 
           {b.close && (
-            <section className="space-y-1 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-              <h2 className="mb-2 font-semibold text-slate-900">
+            <section className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+              <h2 className="mb-2 font-semibold text-fg">
                 {b.status === 'closing' ? 'Closing (waiting for approval)' : 'Closed'}
               </h2>
-              <p className="flex justify-between text-slate-600">
+              <p className="flex justify-between text-fg-2">
                 Oil left{' '}
                 <span>
                   {fmtQty(b.close.remainingQty, unit)} · {ACTION[b.close.remainingAction]}
                 </span>
               </p>
               {b.close.discardReason && (
-                <p className="text-slate-600">Reason: “{b.close.discardReason}”</p>
+                <p className="text-fg-2">Reason: “{b.close.discardReason}”</p>
               )}
               {b.close.remainingValue && (
-                <p className="flex justify-between text-slate-600">
+                <p className="flex justify-between text-fg-2">
                   Value taken out <span>{formatMoney(b.close.remainingValue)}</span>
                 </p>
               )}
               {b.carriedTo && (
-                <p className="text-slate-600">
+                <p className="text-fg-2">
                   Carried into{' '}
                   <Link
                     to={`/oil-batches/${b.carriedTo.id}`}
-                    className="font-semibold text-brand hover:underline"
+                    className="font-semibold text-brand-fg hover:underline"
                   >
                     {b.carriedTo.number}
                   </Link>
                 </p>
               )}
               {b.close.closedBy && (
-                <p className="text-xs text-slate-400">Closed by {b.close.closedBy.name}</p>
+                <p className="text-xs text-fg-subtle">Closed by {b.close.closedBy.name}</p>
               )}
             </section>
           )}
@@ -326,7 +326,7 @@ export const OilBatchDetailPage = () => {
               {b.status === 'submitted' &&
                 canApprove &&
                 (own && !isAdmin ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-muted">
                     You opened this batch, so another approver must decide.
                   </p>
                 ) : (
@@ -544,8 +544,8 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
               className={cn(
                 'min-h-12 rounded-xl border px-3 text-sm font-semibold',
                 action === k
-                  ? 'border-brand bg-brand-light/50 text-brand-dark'
-                  : 'border-slate-200 text-slate-600',
+                  ? 'border-brand bg-brand-light/50 text-brand-fg'
+                  : 'border-line text-fg-2',
               )}
             >
               {ACTION[k]}
@@ -563,7 +563,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
           />
         )}
         <div>
-          <p className="mb-2 text-sm font-semibold text-slate-700">Share the cost</p>
+          <p className="mb-2 text-sm font-semibold text-fg-2">Share the cost</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {(
               [
@@ -578,8 +578,8 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
                 className={cn(
                   'min-h-12 rounded-xl border px-3 text-sm font-semibold',
                   method === k
-                    ? 'border-brand bg-brand-light/50 text-brand-dark'
-                    : 'border-slate-200 text-slate-600',
+                    ? 'border-brand bg-brand-light/50 text-brand-fg'
+                    : 'border-line text-fg-2',
                 )}
               >
                 {label}
@@ -597,7 +597,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
                 <span>
                   {l.production.number} · {l.production.foodItem.name}
                 </span>
-                <div className="flex h-12 items-center rounded-xl border border-slate-300 px-3">
+                <div className="flex h-12 items-center rounded-xl border border-line-strong px-3">
                   <input
                     inputMode="decimal"
                     aria-label={`Share for ${l.production.number}`}
@@ -607,7 +607,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
                       setShares((s) => ({ ...s, [l.production.id]: e.target.value }))
                     }
                   />
-                  <span className="ml-1 text-slate-400">%</span>
+                  <span className="ml-1 text-fg-subtle">%</span>
                 </div>
               </div>
             ))}
@@ -621,7 +621,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
             </p>
           </div>
         )}
-        <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+        <p className="rounded-xl bg-surface-2 p-3 text-sm text-fg-2">
           Cost to share: <strong>{formatMoney(net.toFixed(2))}</strong>
           {action !== 'discard' &&
             D(remaining).gt(0) &&

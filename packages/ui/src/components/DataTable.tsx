@@ -26,16 +26,16 @@ export const DataTable = <T,>({
   onRowClick,
 }: DataTableProps<T>) => (
   // `relative` keeps absolutely positioned children (sr-only headers) inside the scroll area.
-  <div className="relative overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <table className="min-w-full divide-y divide-slate-100 text-sm">
-      <thead className="bg-slate-50">
+  <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+    <table className="min-w-full divide-y divide-line-soft text-sm">
+      <thead className="bg-surface-2">
         <tr>
           {columns.map((c) => (
             <th
               key={c.key}
               scope="col"
               className={cn(
-                'px-4 py-3 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase',
+                'px-4 py-3 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase',
                 c.className,
               )}
             >
@@ -44,16 +44,16 @@ export const DataTable = <T,>({
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-line-soft">
         {loading ? (
           <tr>
-            <td colSpan={columns.length} className="px-4 py-10 text-center text-slate-400">
+            <td colSpan={columns.length} className="px-4 py-10 text-center text-fg-subtle">
               Loading…
             </td>
           </tr>
         ) : !rows || rows.length === 0 ? (
           <tr>
-            <td colSpan={columns.length} className="px-4 py-10 text-center text-slate-400">
+            <td colSpan={columns.length} className="px-4 py-10 text-center text-fg-subtle">
               {emptyText}
             </td>
           </tr>
@@ -68,7 +68,7 @@ export const DataTable = <T,>({
               )}
             >
               {columns.map((c) => (
-                <td key={c.key} className={cn('px-4 py-3 text-slate-700', c.className)}>
+                <td key={c.key} className={cn('px-4 py-3 text-fg-2', c.className)}>
                   {c.render(row)}
                 </td>
               ))}

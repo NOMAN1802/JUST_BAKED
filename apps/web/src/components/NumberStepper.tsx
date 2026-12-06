@@ -36,7 +36,7 @@ export const NumberStepper = ({
   const id = `stepper-${label.replace(/\W+/g, '-').toLowerCase()}`;
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-slate-700">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-fg-2">
         {label}
       </label>
       <div className="flex items-stretch gap-2">
@@ -44,15 +44,15 @@ export const NumberStepper = ({
           type="button"
           onClick={() => bump(-1)}
           disabled={D(value).lte(min)}
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-fg-2 hover:bg-surface-2 disabled:opacity-40"
           aria-label={`Less ${label.toLowerCase()}`}
         >
           <Minus className="h-5 w-5" />
         </button>
         <div
           className={cn(
-            'flex h-12 min-w-0 flex-1 items-center rounded-xl border bg-white px-3 focus-within:ring-2 focus-within:ring-brand/30',
-            error ? 'border-danger' : 'border-slate-300',
+            'flex h-12 min-w-0 flex-1 items-center rounded-xl border bg-surface px-3 focus-within:ring-2 focus-within:ring-brand/30',
+            error ? 'border-danger' : 'border-line-strong',
           )}
         >
           <input
@@ -60,14 +60,14 @@ export const NumberStepper = ({
             inputMode="decimal"
             value={value}
             onChange={(e) => onChange(e.target.value.replace(',', '.'))}
-            className="w-full min-w-0 bg-transparent text-center text-xl font-bold text-slate-900 outline-none"
+            className="w-full min-w-0 bg-transparent text-center text-xl font-bold text-fg outline-none"
           />
-          {unit && <span className="shrink-0 text-sm font-semibold text-slate-400">{unit}</span>}
+          {unit && <span className="shrink-0 text-sm font-semibold text-fg-subtle">{unit}</span>}
         </div>
         <button
           type="button"
           onClick={() => bump(1)}
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-fg-2 hover:bg-surface-2"
           aria-label={`More ${label.toLowerCase()}`}
         >
           <Plus className="h-5 w-5" />
@@ -76,7 +76,7 @@ export const NumberStepper = ({
       {error ? (
         <p className="mt-1 text-xs text-danger">{error}</p>
       ) : (
-        hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>
+        hint && <p className="mt-1 text-xs text-fg-muted">{hint}</p>
       )}
     </div>
   );

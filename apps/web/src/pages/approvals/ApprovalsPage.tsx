@@ -23,7 +23,7 @@ export const ApprovalsPage = () => {
         title="Approvals"
         description="Stock changes only when a record is approved. Approver and creator must be different people."
       />
-      {isLoading && <p className="text-sm text-slate-400">Loading…</p>}
+      {isLoading && <p className="text-sm text-fg-subtle">Loading…</p>}
       {data?.length === 0 && (
         <EmptyState
           icon={<ClipboardCheck className="h-8 w-8" />}
@@ -36,16 +36,16 @@ export const ApprovalsPage = () => {
           <li key={i.id}>
             <Link
               to={i.link}
-              className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand hover:shadow-card"
+              className="flex items-center gap-4 rounded-xl border border-line-soft bg-surface p-4 shadow-card transition hover:border-brand hover:shadow-card"
             >
-              <span className="w-24 shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-center text-xs font-semibold text-slate-600">
+              <span className="w-24 shrink-0 rounded-lg bg-surface-3 px-2 py-1 text-center text-xs font-semibold text-fg-2">
                 {KIND[i.kind]}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-slate-900">
+                <p className="font-semibold text-fg">
                   <span className="font-mono text-sm">{i.number}</span> · {i.summary}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-muted">
                   {formatDate(i.date)} · sent by {i.createdBy.name} {formatDateTime(i.submittedAt)}
                   {i.own && ' · you entered this, so another approver must decide'}
                 </p>
@@ -57,9 +57,9 @@ export const ApprovalsPage = () => {
                 </span>
               )}
               {i.amount && (
-                <span className="font-semibold text-slate-900">{formatMoney(i.amount)}</span>
+                <span className="font-semibold text-fg">{formatMoney(i.amount)}</span>
               )}
-              <ChevronRight className="h-5 w-5 text-slate-300" />
+              <ChevronRight className="h-5 w-5 text-fg-subtle" />
             </Link>
           </li>
         ))}

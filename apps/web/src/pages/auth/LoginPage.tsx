@@ -43,9 +43,9 @@ export const LoginPage = () => {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-dark via-brand to-amber-500 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-linear-to-br from-brand-dark via-brand to-accent p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-lg font-bold">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-surface/15 text-lg font-bold">
             JB
           </span>
           <span className="text-xl font-bold tracking-tight">Just Baked</span>
@@ -60,17 +60,17 @@ export const LoginPage = () => {
           </p>
         </div>
         <p className="text-sm text-white/60">Supply Management System</p>
-        <div className="pointer-events-none absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-surface/10" />
       </aside>
 
       <main className="flex items-center justify-center p-6">
         <form onSubmit={onSubmit} className="w-full max-w-sm space-y-6" noValidate>
           <div className="space-y-2">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand lg:hidden">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand-fg lg:hidden">
               <LockKeyhole className="h-5 w-5" />
             </span>
-            <h2 className="text-2xl font-bold text-slate-900">Sign in</h2>
-            <p className="text-sm text-slate-500">
+            <h2 className="text-2xl font-bold text-fg">Sign in</h2>
+            <p className="text-sm text-fg-muted">
               Use the username or email your administrator gave you.
             </p>
           </div>
@@ -104,7 +104,7 @@ export const LoginPage = () => {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute top-[34px] right-2 rounded-md p-2 text-slate-400 hover:text-slate-700"
+              className="absolute top-[34px] right-2 rounded-md p-2 text-fg-subtle hover:text-fg-2"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -114,7 +114,7 @@ export const LoginPage = () => {
           <Button type="submit" size="lg" className="w-full" loading={isLoading}>
             Sign in
           </Button>
-          <p className="text-center text-xs text-slate-400">
+          <p className="text-center text-xs text-fg-subtle">
             Forgot your password? Ask your administrator to reset it.
           </p>
         </form>

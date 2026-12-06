@@ -15,9 +15,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variants: Record<Variant, string> = {
   primary: 'bg-brand text-white hover:bg-brand-dark focus-visible:ring-brand/40',
   secondary:
-    'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-300',
+    'border border-line-strong bg-surface text-fg-2 hover:bg-surface-2 focus-visible:ring-line-strong',
   danger: 'bg-danger text-white hover:brightness-95 focus-visible:ring-danger/40',
-  ghost: 'text-slate-600 hover:bg-slate-100 focus-visible:ring-slate-300',
+  ghost: 'text-fg-2 hover:bg-surface-3 focus-visible:ring-line-strong',
 };
 
 /** Sizes: `lg` gives 48 px touch targets for kitchen screens (SRS 8.3). */

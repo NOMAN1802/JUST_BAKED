@@ -51,7 +51,7 @@ export const SalesRunsPage = () => {
       render: (r) => (
         <span className="whitespace-nowrap">
           {formatDateTime(r.startedAt)}
-          <span className="block text-xs text-slate-400">{r.createdBy?.name ?? 'Scheduled'}</span>
+          <span className="block text-xs text-fg-subtle">{r.createdBy?.name ?? 'Scheduled'}</span>
         </span>
       ),
     },
@@ -61,7 +61,7 @@ export const SalesRunsPage = () => {
       render: (r) => (
         <span>
           {SOURCE[r.source]}
-          {r.fileName && <span className="block text-xs text-slate-400">{r.fileName}</span>}
+          {r.fileName && <span className="block text-xs text-fg-subtle">{r.fileName}</span>}
         </span>
       ),
     },
@@ -171,7 +171,7 @@ export const SalesRunsPage = () => {
 export const SalesRunDetailPage = () => {
   const { id } = useParams();
   const { data: r, isLoading, error } = useSalesRunQuery(id!);
-  if (isLoading) return <p className="text-sm text-slate-400">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading…</p>;
   if (!r) return <p className="text-sm text-danger">{errorMessage(error, 'Run not found')}</p>;
 
   const columns: Column<SalesLineDto>[] = [
@@ -181,7 +181,7 @@ export const SalesRunDetailPage = () => {
       render: (l) => (
         <span className="whitespace-nowrap">
           {formatDate(l.saleDate)} {l.saleTime ?? ''}
-          <span className="block text-xs text-slate-400">
+          <span className="block text-xs text-fg-subtle">
             {l.receiptNo ?? ''}
             {l.lineNo ? ` · line ${l.lineNo}` : ''}
           </span>
@@ -193,7 +193,7 @@ export const SalesRunDetailPage = () => {
       header: 'Item',
       render: (l) =>
         l.foodItem ? (
-          <span className="font-semibold text-slate-900">{l.foodItem.name}</span>
+          <span className="font-semibold text-fg">{l.foodItem.name}</span>
         ) : (
           <span className="text-amber-700">
             {l.itemCode ?? l.itemName} <span className="text-xs">(needs mapping)</span>
@@ -236,7 +236,7 @@ export const SalesRunDetailPage = () => {
     <>
       <Link
         to="/sales/runs"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-brand-fg"
       >
         <ArrowLeft className="h-4 w-4" /> Sales import
       </Link>
@@ -269,9 +269,9 @@ export const SalesRunDetailPage = () => {
         </p>
       )}
       {r.errorRows.length > 0 && (
-        <section className="space-y-3 rounded-2xl border border-rose-200 bg-white p-5 shadow-sm">
+        <section className="space-y-3 rounded-2xl border border-rose-200 bg-surface p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Rows that could not be read</h2>
+            <h2 className="font-semibold text-fg">Rows that could not be read</h2>
             <Button
               variant="secondary"
               size="sm"
@@ -285,7 +285,7 @@ export const SalesRunDetailPage = () => {
               Download to fix
             </Button>
           </div>
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-line-soft text-sm">
             {r.errorRows.slice(0, 50).map((e) => (
               <li key={e.rowNo} className="py-2">
                 <span className="font-semibold">Row {e.rowNo}:</span>{' '}
