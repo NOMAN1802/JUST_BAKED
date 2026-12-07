@@ -1,0 +1,7 @@
+sale_date,sale_time,receipt_no,line_no,item_code,item_name,quantity,unit_price,discount,net_amount,outlet
+07/12/2026,10:15,R-20101,1,CAKE,Sponge cake,4,180,0,720,Main
+07/12/2026,12:40,R-20102,1,CB-01,Chicken Burger,3,320,0,960,Main
+07/12/2026,12:41,R-20102,2,CAKE,Sponge cake,2,180,0,360,Main
+07/12/2026,13:05,R-20103,1,CB-01,Chicken Burger,5,320,40,1560,Main
+07/12/2026,16:30,R-20104,1,CAKE,Sponge cake,6,180,0,1080,Main
+07/12/2026,19:10,R-20105,1,CB-01,Chicken Burger,4,320,0,1280,Main

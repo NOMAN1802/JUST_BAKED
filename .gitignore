@@ -18,3 +18,5 @@ backups/
 # Playwright output (pnpm e2e)
 playwright-report/
 test-results/
+# Workflow video (pnpm --filter @jb/e2e manual): about 16 MB, sent to the client directly
+Doc/manual/*.mp4

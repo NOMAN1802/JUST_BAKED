@@ -419,6 +419,12 @@ pnpm dev
 - **web:** an "Attachment (optional)" picker on the purchase form, uploaded after the purchase saves (if the upload fails, the purchase is kept and not sent). An Attachment card on the purchase page with Open (new tab), Replace and Remove. `lib/files.ts` holds the shared base64 reader, which the sales import now uses too.
 - **Tests:** 10 API tests in `purchaseAttachment.test.ts`: open and headers; type sniffing; the 5 MB limit; replace and remove; locked after submit or approve and open again after a rejection; who may do what; audit; cascade. A temporary Playwright spec checked the screens (form, card, Open, Replace, Remove, the Manager's read-only view) and was then deleted.
 
+### Phase 10 (in progress): Illustrated user guide and workflow video (7 Dec 2026)
+
+- **For the client:** `Doc/manual/Just_Baked_User_Guide.pdf` (A4, about 25 pages; HTML source next to it) and `Doc/manual/Just_Baked_Workflow.mp4` (about 3 minutes 20 seconds, 1366×768, with captions). They show one working day: the store keeper's purchase → the Manager's approval and price tags → the kitchen's production → approval and cost per piece → the sales import → costing, reports and the dashboard. The guide adds the other screens (opening stock, damage, counts, recipes, oil, leftovers, setup, users, roles, audit), a troubleshooting table and a glossary. `USER_MANUAL.md` stays the full text reference and now points to them.
+- **How they are made:** `pnpm --filter @jb/e2e manual` (Playwright, `apps/e2e/manual/`, the e2e database and ports) seeds demo data (users Nadia/Karim/Rafiq/Salma, seven materials, two suppliers, two recipes, two days of history), clicks through the app as each role, writes `Doc/manual/img/*.png`, and records the video. The video needs no ffmpeg: CDP screencast frames are drawn on a canvas in Chrome and encoded by MediaRecorder (H.264 MP4). A caption bar, chapter cards and a pointer are drawn in the page, and are hidden for the screenshots. Then `pnpm --filter @jb/e2e manual:pdf` prints the HTML to PDF. Regenerate both after any visible UI change.
+- **Known look:** headless Chrome on this PC draws date boxes month/day (Windows' format), whatever the locale; the guide notes that date boxes follow the user's computer.
+
 ## Decisions made along the way
 
 - **Precision:** unit costs are stored to 6 decimals and stock value to 4, so FIFO stays exact. Money totals are 2 decimals (BR-14).

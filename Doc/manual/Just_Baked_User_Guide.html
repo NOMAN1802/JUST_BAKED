@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Just Baked · Illustrated user guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root { --brand:#a50e26; --brand-dark:#820b1e; --brand-light:#f8e3e6; --accent:#c2431a;
+    --fg:#2a2324; --fg2:#4d4446; --muted:#6e6466; --line:#e8e2df; --canvas:#f6f4f3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.6 'Segoe UI', system-ui, sans-serif; color:var(--fg); background:#fff; }
+  main { max-width:980px; margin:0 auto; padding:0 28px 60px; }
+  h1,h2,h3 { line-height:1.25; color:var(--fg); }
+  h2 { font-size:26px; margin:56px 0 8px; padding-top:8px; border-top:3px solid var(--brand); }
+  h2 .num { color:var(--brand); margin-right:8px; }
+  h3 { font-size:18px; margin:30px 0 6px; }
+  p.lead { color:var(--fg2); font-size:16px; margin-top:0; }
+  a { color:var(--brand); }
+  figure { margin:14px 0 22px; }
+  figure img { width:100%; display:block; border:1px solid var(--line); border-radius:4px;
+    box-shadow:0 2px 10px rgba(42,35,36,.08); }
+  figure.tall img { max-height:640px; object-fit:cover; object-position:top; }
+  figcaption { font-size:13px; color:var(--muted); margin-top:6px; }
+  ol.steps { padding-left:0; list-style:none; counter-reset:s; }
+  ol.steps > li { counter-increment:s; position:relative; padding:2px 0 8px 40px; }
+  ol.steps > li::before { content:counter(s); position:absolute; left:0; top:0; width:26px; height:26px;
+    border-radius:50%; background:var(--brand); color:#fff; font-weight:700; font-size:13px;
+    display:flex; align-items:center; justify-content:center; }
+  .note { background:var(--brand-light); border-left:4px solid var(--brand); padding:10px 14px;
+    border-radius:4px; margin:14px 0; }
+  .tip { background:#eef6f6; border-left:4px solid #12898c; padding:10px 14px; border-radius:4px; margin:14px 0; }
+  table { width:100%; border-collapse:collapse; margin:12px 0 20px; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--canvas); font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .role { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:3px;
+    background:var(--brand-light); color:var(--brand-dark); margin-right:4px; vertical-align:middle; }
+  .ui { font-weight:600; }
+
+  .cover { min-height:92vh; display:flex; flex-direction:column; justify-content:center; padding:40px 0; }
+  .cover .mark { width:64px; height:64px; border-radius:6px; background:linear-gradient(135deg,var(--brand),var(--accent));
+    color:#fff; font-weight:800; font-size:26px; display:flex; align-items:center; justify-content:center; }
+  .cover h1 { font-size:48px; margin:26px 0 6px; }
+  .cover .sub { font-size:20px; color:var(--fg2); margin:0 0 30px; }
+  .cover .meta { color:var(--muted); font-size:14px; }
+  .cover .hero img { width:100%; border:1px solid var(--line); border-radius:6px; margin-top:26px;
+    box-shadow:0 8px 30px rgba(42,35,36,.12); }
+
+  .flow { display:grid; grid-template-columns:repeat(4, 1fr); gap:30px 34px; margin:26px 0; }
+  .flow .box { position:relative; border:1.5px solid var(--line); border-radius:6px; padding:14px 14px 12px; background:#fff; }
+  .flow .box b { display:block; font-size:15px; }
+  .flow .box span { font-size:12.5px; color:var(--muted); line-height:1.4; display:block; margin-top:2px; }
+  .flow .box i { position:absolute; top:-10px; right:10px; font-style:normal; font-size:10.5px; font-weight:700;
+    letter-spacing:.05em; text-transform:uppercase; background:var(--brand); color:#fff; padding:1px 7px; border-radius:3px; }
+  .flow .box.approve { border-color:var(--brand); background:var(--brand-light); }
+  .flow .box::after { position:absolute; color:var(--brand); font-weight:700; font-size:20px; }
+  .flow .r { right:-26px; top:50%; transform:translateY(-50%); }
+  .flow .box.right::after { content:'→'; right:-25px; top:50%; transform:translateY(-50%); }
+  .flow .box.down::after { content:'↓'; left:50%; bottom:-30px; transform:translateX(-50%); }
+  .flow .box.left::after { content:'←'; left:-25px; top:50%; transform:translateY(-50%); }
+
+  .lifecycle { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0; }
+  .pill { padding:4px 12px; border-radius:3px; font-weight:600; font-size:13px; border:1px solid var(--line); }
+  .pill.draft { background:#f3f0ee; } .pill.sub { background:#fdf3dc; color:#8a5a00; }
+  .pill.ok { background:#e3f4ea; color:#17683a; } .pill.rej { background:#fbe4e7; color:#a50e26; }
+  .pill.rev { background:#ece9f6; color:#4b3c8a; }
+  .arrow { color:var(--muted); }
+
+  .toc { columns:2; column-gap:40px; padding-left:18px; }
+  .toc li { margin:3px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .grid2 figure { margin:6px 0 10px; }
+
+  @media print {
+    body { font-size:12.5px; }
+    main { max-width:none; padding:0; }
+    h2 { break-before:page; margin-top:0; }
+    h3, figure, .note, .tip, table, .flow, ol.steps > li { break-inside:avoid; }
+    h3 { break-after:avoid; }
+    .cover { min-height:auto; height:262mm; }
+    figure.tall img { max-height:150mm; }
+    a { color:inherit; text-decoration:none; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<section class="cover">
+  <div class="mark">JB</div>
+  <h1>Just Baked</h1>
+  <p class="sub">Supply management · Illustrated user guide</p>
+  <p class="meta">How the system works from purchase to profit, step by step, with screenshots.<br />
+    A short video of the same workflow comes with this guide: <b>Just_Baked_Workflow.mp4</b>.</p>
+  <div class="hero"><img src="img/dashboard-admin-end.png" alt="Just Baked dashboard" /></div>
+</section>
+
+<h2><span class="num">1</span>What Just Baked does</h2>
+<p class="lead">Just Baked follows every raw material from the day it is bought until it is sold as food,
+and works out the <b>real</b> cost and margin of everything you make.</p>
+<p>Each purchase becomes a <b>price tag</b>: a quantity of one material at the price you really paid, including
+transport and other charges. When materials are used, damaged or sold, the oldest price tag is used first
+(<b>FIFO</b>, first in, first out). Nothing changes stock until a Manager approves it, and approved records can
+never be edited, so the numbers can be trusted.</p>
+
+<h3>The daily workflow</h3>
+<div class="flow">
+  <div class="box right"><i>Store keeper</i><b>1 · Purchase</b><span>Enter the supplier's invoice and send it for approval.</span></div>
+  <div class="box approve right"><i>Manager</i><b>2 · Approve</b><span>Check the prices. Stock is added as price tags.</span></div>
+  <div class="box right"><b>Store stock</b><span>Live stock, value and low-stock warnings, always up to date.</span></div>
+  <div class="box down"><i>Kitchen</i><b>3 · Production</b><span>Record what was cooked; the recipe fills in the materials.</span></div>
+  <div class="box last" style="grid-column:1;grid-row:2"><b>6 · Cost &amp; margin</b><span>Costing, reports and the dashboard show the true margin.</span></div>
+  <div class="box left" style="grid-column:2;grid-row:2"><i>Admin / Manager</i><b>5 · Sales import</b><span>The day's sales come in from the till as a file.</span></div>
+  <div class="box left" style="grid-column:3;grid-row:2"><b>Finished stock</b><span>Food ready to sell, each with its own cost per piece.</span></div>
+  <div class="box approve left" style="grid-column:4;grid-row:2"><i>Manager</i><b>4 · Approve</b><span>Materials leave the store at real cost; food goes into finished stock.</span></div>
+</div>
+
+<h3>Who does what</h3>
+<table>
+  <tr><th>Role</th><th>Main jobs</th></tr>
+  <tr><td><span class="role">Store keeper</span></td><td>Purchases, opening stock, damage and stock counts. Checks live stock.</td></tr>
+  <tr><td><span class="role">Kitchen staff</span></td><td>Production, oil batches and leftovers for their own kitchen, on a tablet.</td></tr>
+  <tr><td><span class="role">Manager</span></td><td>Approves records, keeps recipes, imports sales, reads cost and reports.</td></tr>
+  <tr><td><span class="role">Admin</span></td><td>Everything above, plus setup lists, users, roles, settings and corrections.</td></tr>
+</table>
+<p>Everyone signs in with their own account and sees only the screens of their role. The Admin can change what each role may do.</p>
+
+<h3>How a record moves</h3>
+<div class="lifecycle">
+  <span class="pill draft">Draft</span><span class="arrow">→</span>
+  <span class="pill sub">Submitted</span><span class="arrow">→</span>
+  <span class="pill ok">Approved</span>
+  <span class="arrow" style="margin-left:14px">or</span>
+  <span class="pill rej">Rejected</span><span class="arrow">→ fix and send again</span>
+  <span class="arrow" style="margin-left:14px">and if ever needed:</span>
+  <span class="pill rev">Reversed</span>
+</div>
+<ul>
+  <li><b>Stock changes only on approval.</b> A draft or a sent record never moves stock.</li>
+  <li><b>No one approves their own record.</b> Another approver must decide.</li>
+  <li><b>Approved records are final.</b> Mistakes are corrected by a reversal (Admin) or a new record.</li>
+  <li><b>Stock never goes below zero.</b> If something is short, approval is refused and nothing changes.</li>
+</ul>
+
+<h3>Contents</h3>
+<ol class="toc" start="2">
+  <li><a href="#s2">Signing in and finding your way</a></li>
+  <li><a href="#s3">Step 1 · Recording a purchase</a></li>
+  <li><a href="#s4">Step 2 · Approving and checking stock</a></li>
+  <li><a href="#s5">Step 3 · Recording production</a></li>
+  <li><a href="#s6">Step 4 · Approving production</a></li>
+  <li><a href="#s7">Step 5 · Importing sales</a></li>
+  <li><a href="#s8">Step 6 · Cost, margin and reports</a></li>
+  <li><a href="#s9">Other daily tasks</a></li>
+  <li><a href="#s10">Setup and administration</a></li>
+  <li><a href="#s11">When something goes wrong</a></li>
+</ol>
+
+<h2 id="s2"><span class="num">2</span>Signing in and finding your way</h2>
+<div class="grid2">
+  <figure><img src="img/login.png" alt="Sign in" /><figcaption>The sign-in screen.</figcaption></figure>
+  <figure><img src="img/dashboard-store.png" alt="Store keeper home" /><figcaption>What a store keeper sees after signing in.</figcaption></figure>
+</div>
+<ol class="steps">
+  <li>Open the address your administrator gave you, type your <b>username or email</b> and <b>password</b>, and press <span class="ui">Sign in</span>. There is no sign-up: the Admin creates every account.</li>
+  <li>The <b>menu</b> on the left shows only your screens. The <b>bell</b> at the top right shows notifications: low stock, records waiting for approval, and answers to records you sent. Click one to open the record.</li>
+  <li>Click your name at the top right to <span class="ui">Change password</span> or <span class="ui">Sign out</span>. The moon button switches to dark mode.</li>
+</ol>
+<div class="tip">Money is in taka (৳); dates are shown DD/MM/YYYY. The small date boxes you type into follow your computer's own date format (the screenshots here were taken on a computer set to month/day). After 5 wrong passwords the account locks for 15 minutes. After 30 idle minutes you are signed out, so save drafts as you go.</div>
+
+<h2 id="s3"><span class="num">3</span>Step 1 · Recording a purchase <span class="role">Store keeper</span></h2>
+<p class="lead">When goods arrive, the store keeper types in the supplier's invoice.</p>
+<figure><img src="img/purchases-list.png" alt="Purchases list" /><figcaption>Purchases: every purchase with its status. Press New purchase to start.</figcaption></figure>
+<ol class="steps">
+  <li>Open <span class="ui">Purchases</span> and press <span class="ui">New purchase</span>.</li>
+  <li>Pick the <b>Date</b> and the <b>Supplier</b>, and type the <b>Invoice number</b>.</li>
+  <li>Under <b>Items</b>, press <span class="ui">Add item</span> for each material: pick the material, the unit, the quantity and the price per unit. The amount is worked out for you.</li>
+  <li>Under <b>Extra charges</b>, add transport, labour and the like. They are shared over the items by value and become part of each item's cost.</li>
+  <li>Optionally attach a photo or scan of the invoice (PDF, JPEG or PNG, up to 5 MB).</li>
+  <li>Press <span class="ui">Save and send for approval</span>, or <span class="ui">Save draft</span> to finish later.</li>
+</ol>
+<figure class="tall"><img src="img/purchase-form.png" alt="New purchase form" /><figcaption>The purchase form with two items and a transport charge.</figcaption></figure>
+<figure><img src="img/purchase-submitted.png" alt="Purchase sent" /><figcaption>After sending, the purchase gets a number (PUR-…), shows each line's cost per unit including its share of the charges, and waits for approval. Stock has not changed yet.</figcaption></figure>
+<div class="note">A price more than 10% away from the last price paid is flagged so the approver can check it. If the Manager rejects the purchase, you get a notification with the reason: press <span class="ui">Edit</span>, fix it and send it again.</div>
+
+<h2 id="s4"><span class="num">4</span>Step 2 · Approving and checking stock <span class="role">Manager</span></h2>
+<p class="lead">The Manager checks each record and approves it. Only then does stock change.</p>
+<figure><img src="img/approvals.png" alt="Approvals" /><figcaption>Approvals: everything waiting for a decision, from every area, in one list.</figcaption></figure>
+<ol class="steps">
+  <li>Open <span class="ui">Approvals</span> (or click the notification) and open the record.</li>
+  <li>Check the supplier, invoice, quantities, prices and any flagged price. Press <span class="ui">Open</span> under Attachment to compare with the paper invoice.</li>
+  <li>Press <span class="ui">Approve and add to stock</span>, or <span class="ui">Reject</span> with a reason.</li>
+</ol>
+<figure class="tall"><img src="img/purchase-approved.png" alt="Approved purchase" /><figcaption>Approved: each line now has its own price tag (P-…), at its real cost per unit.</figcaption></figure>
+<h3>Live stock and price tags</h3>
+<figure><img src="img/live-stock.png" alt="Live stock" /><figcaption>Stock → Live stock: every material, how much is in the store, its value and average cost. Warnings show low or empty stock.</figcaption></figure>
+<figure><img src="img/price-tags.png" alt="Price tags" /><figcaption>Click a material to see its price tags, every movement and its price history. The oldest tag is used first.</figcaption></figure>
+
+<h2 id="s5"><span class="num">5</span>Step 3 · Recording production <span class="role">Kitchen staff</span></h2>
+<p class="lead">The kitchen records what it cooked. Large buttons make it easy on a 10-inch tablet.</p>
+<figure><img src="img/production-pick.png" alt="Choose what was made" /><figcaption>Production → New production: tap the food item you made. Only items with an active recipe appear.</figcaption></figure>
+<ol class="steps">
+  <li>Tap the food item and set the <b>Date</b> and the <b>Number of batches</b>. The ingredients fill in from the recipe.</li>
+  <li>Change an ingredient only if you really used a different amount. A difference over 5% asks for a short reason.</li>
+  <li>Type the <b>Actual output</b>: how many really came out. The planned output and the <b>yield</b> are shown at once.</li>
+  <li>Press <span class="ui">Send for approval</span>.</li>
+</ol>
+<figure class="tall"><img src="img/production-form.png" alt="Production form" /><figcaption>The production form, filled in from the recipe, with the actual output and yield.</figcaption></figure>
+
+<h2 id="s6"><span class="num">6</span>Step 4 · Approving production <span class="role">Manager</span></h2>
+<p class="lead">On approval the materials leave the store, oldest price tags first, and the food goes into finished stock with its real cost.</p>
+<figure class="tall"><img src="img/production-approved.png" alt="Approved production" /><figcaption>An approved production: the cost of each ingredient line and the price tags it came from, the total cost, the yield and the cost per piece.</figcaption></figure>
+<div class="note">If an ingredient is short, approval is refused with a list of what is missing, and nothing moves. Buy or make it, then approve again.</div>
+<figure><img src="img/finished-stock.png" alt="Finished stock" /><figcaption>Finished stock: food ready to sell, with quantity, value and average cost.</figcaption></figure>
+
+<h2 id="s7"><span class="num">7</span>Step 5 · Importing sales <span class="role">Admin</span><span class="role">Manager</span></h2>
+<p class="lead">Sales come from the till as a file (.csv or .xlsx). Nothing is typed by hand, and the same sale is never counted twice.</p>
+<ol class="steps">
+  <li>Open <span class="ui">Sales import</span> and choose the file exported from the till. It needs <code>sale_date</code> (DD/MM/YYYY), <code>receipt_no</code>, <code>item_code</code> or <code>item_name</code>, <code>quantity</code> and <code>net_amount</code>. A sample file comes with this guide: <b>sample-sales.csv</b>.</li>
+  <li>Check the preview. Each row shows <b>New</b>, <b>Needs mapping</b>, <b>Already imported</b> or <b>Error</b>.</li>
+  <li>Press <span class="ui">Import</span>.</li>
+</ol>
+<figure class="tall"><img src="img/sales-preview.png" alt="Sales preview" /><figcaption>The preview checks every line before anything is saved.</figcaption></figure>
+<figure class="tall"><img src="img/sales-run.png" alt="Import run" /><figcaption>The import result. The food sold leaves finished stock, oldest first, so every sale carries its real cost.</figcaption></figure>
+<div class="tip">A till item code that Just Baked does not know waits under <b>Item mapping</b>. Map it to a food item once; its sales import straight away and later ones match by themselves. If the till was offline, <b>Manual entry</b> lets you type a day's sales.</div>
+<figure><img src="img/sales-mapping.png" alt="Item mapping" /><figcaption>Sales → Item mapping.</figcaption></figure>
+
+<h2 id="s8"><span class="num">8</span>Step 6 · Cost, margin and reports</h2>
+<h3>Costing</h3>
+<figure class="tall"><img src="img/costing.png" alt="Cost breakdown" /><figcaption>Costing → Cost breakdown: how each item's cost builds up (materials, charges, oil, extra costs), then output, unit cost, waste, sales and margin.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="img/variance.png" alt="Variance" /><figcaption>Variance: each production against its recipe, biggest gaps first.</figcaption></figure>
+  <figure><img src="img/month-end.png" alt="Month end" /><figcaption>Month end: monthly costs such as rent and electricity shared over the month's production.</figcaption></figure>
+</div>
+<h3>Reports</h3>
+<figure class="tall"><img src="img/reports.png" alt="Reports" /><figcaption>Reports: pick a report, set the filters, read it on screen or download it as Excel or A4 PDF.</figcaption></figure>
+<table>
+  <tr><th>Area</th><th>Reports</th></tr>
+  <tr><td>Buying</td><td>Purchases; price variance</td></tr>
+  <tr><td>Stock</td><td>Current stock and value; daily stock sheet; stock ledger; damage and adjustments; low-stock history</td></tr>
+  <tr><td>Kitchen</td><td>Production; planned vs actual ingredients; recipe cost variance; oil batches; daily finished-food sheet; leftovers and waste</td></tr>
+  <tr><td>Money</td><td>Cost breakdown; sales and margin</td></tr>
+</table>
+<h3>Dashboard</h3>
+<figure class="tall"><img src="img/dashboard-admin-end.png" alt="Dashboard" /><figcaption>The Admin and Manager dashboard: purchases, production cost, sales, gross margin, stock value, waste, approvals waiting and warnings, with charts. "Show table" switches any chart to numbers.</figcaption></figure>
+
+<h2 id="s9"><span class="num">9</span>Other daily tasks</h2>
+<h3>Opening stock <span class="role">Store keeper</span></h3>
+<p>On the first day, <b>Stock → Opening stock</b> records what is already in the store: the quantity and cost per unit of each material. The Admin locks it when everything is in.</p>
+<figure><img src="img/opening-stock.png" alt="Opening stock" /></figure>
+<h3>Damage and stock counts <span class="role">Store keeper</span></h3>
+<p><b>Stock → Damage</b> records spoiled, damaged or expired goods. <b>Stock → Stock count</b> records a physical count: type what is really there and the difference is shown. Both go to the Manager for approval.</p>
+<div class="grid2">
+  <figure><img src="img/damage.png" alt="Damage" /><figcaption>Damage records.</figcaption></figure>
+  <figure><img src="img/stock-count.png" alt="Stock count" /><figcaption>Stock counts.</figcaption></figure>
+</div>
+<h3>Daily stock sheet</h3>
+<figure><img src="img/daily-sheet.png" alt="Daily sheet" /><figcaption>Stock → Daily sheet: each material's opening, purchased, used, damaged, adjusted and closing stock for one day. Download as Excel.</figcaption></figure>
+<h3>Recipes <span class="role">Manager</span></h3>
+<p><b>Recipes → New recipe</b>: the food item, the batch size, the ingredients for one batch and default extra costs (gas, labour, packaging). The estimated cost comes from today's price tags. Changing a recipe that was used saves a new version; old productions keep theirs.</p>
+<div class="grid2">
+  <figure><img src="img/recipes.png" alt="Recipes" /><figcaption>The recipe list.</figcaption></figure>
+  <figure><img src="img/recipe-detail.png" alt="Recipe" /><figcaption>One recipe, with its estimated cost.</figcaption></figure>
+</div>
+<h3>Oil batches <span class="role">Kitchen staff</span></h3>
+<p>Frying oil is used over several days, so it is issued as a batch: <b>Oil batches → Open oil batch</b>. Productions that fry in it pick the batch. When the oil is finished or changed, <b>Close batch</b> shares its cost over those productions, by amount made or by staff estimate.</p>
+<figure><img src="img/oil-batches.png" alt="Oil batches" /></figure>
+<h3>Leftovers <span class="role">Kitchen staff</span></h3>
+<p>At the end of the day, <b>Leftovers → Record leftover</b>: keep it for tomorrow, turn it into another item, give it as a staff meal, or waste it. Leftovers worth more than ৳1,000 that leave stock need the Manager's approval.</p>
+<figure><img src="img/leftovers.png" alt="Leftovers" /></figure>
+
+<h2 id="s10"><span class="num">10</span>Setup and administration <span class="role">Admin</span></h2>
+<h3>Setup lists</h3>
+<figure><img src="img/setup.png" alt="Setup" /><figcaption>Setup holds every list the other screens pick from: branches, stores, kitchens, sections, units, material categories, raw materials, suppliers, food items, extra cost types, leftover actions and reasons, plus company and system settings.</figcaption></figure>
+<p>Every list can be searched, edited, <b>exported</b> to Excel and <b>imported</b> from Excel (download the template, fill it in, upload it). A record that has been used can't be deleted; <b>Switch off</b> keeps it in history but stops new use.</p>
+<h3>Users and roles</h3>
+<div class="grid2">
+  <figure><img src="img/users.png" alt="Users" /><figcaption>Users: create accounts, reset passwords, unlock, switch off.</figcaption></figure>
+  <figure><img src="img/roles.png" alt="Roles" /><figcaption>Roles: tick what each role may view, create, edit, approve, delete and export.</figcaption></figure>
+</div>
+<h3>Audit log</h3>
+<figure><img src="img/audit.png" alt="Audit log" /><figcaption>Every change, approval and sign-in: who, when, and the values before and after. It can't be edited or deleted.</figcaption></figure>
+<h3>Admin-only jobs</h3>
+<ul>
+  <li>Lock, unlock and correct opening stock.</li>
+  <li>Enter records dated more than 3 days back.</li>
+  <li><b>Reverse</b> an approved purchase or production, with a reason. The stock goes back to the price tags it came from.</li>
+  <li>Run month end by hand with the real monthly amounts.</li>
+</ul>
+
+<h2 id="s11"><span class="num">11</span>When something goes wrong</h2>
+<table>
+  <tr><th>You see</th><th>What to do</th></tr>
+  <tr><td><b>No access</b></td><td>Your role doesn't include this screen. Ask the Admin.</td></tr>
+  <tr><td>You were signed out</td><td>You were idle for 30 minutes. Sign in again.</td></tr>
+  <tr><td>Account locked</td><td>Wait 15 minutes, or ask the Admin to Unlock you.</td></tr>
+  <tr><td>Dates more than 3 days back need the Admin</td><td>Ask the Admin to enter it, or use a later date.</td></tr>
+  <tr><td><b>Not enough stock to approve</b></td><td>An ingredient is short. Buy or make it, or fix it with a stock count, then approve again.</td></tr>
+  <tr><td>Approved record can't be changed</td><td>Approved records are final. Ask the Admin about a reversal, or correct it with a new record.</td></tr>
+  <tr><td>You can't approve a record</td><td>You entered it yourself. Another approver must do it.</td></tr>
+  <tr><td>No food item has an active recipe</td><td>Ask the Manager to add or switch on the recipe.</td></tr>
+  <tr><td>Sales row <b>Needs mapping</b></td><td>Map the item once under Sales → Item mapping.</td></tr>
+  <tr><td>Sales line <b>Stock short</b></td><td>More was sold than was recorded as made. Check that day's production and leftovers.</td></tr>
+  <tr><td>A cost says <b>provisional</b></td><td>It used an oil batch that is still open. It becomes final when the batch closes.</td></tr>
+</table>
+<p>If none of this helps, note the record number (for example PUR-000123), the time and what you did, and tell the Admin.</p>
+
+<h3>Words used in Just Baked</h3>
+<table>
+  <tr><th>Word</th><th>Meaning</th></tr>
+  <tr><td>Price tag (lot)</td><td>One batch of stock with the cost per unit actually paid. Used oldest first.</td></tr>
+  <tr><td>FIFO</td><td>First in, first out: the oldest price tag is used first.</td></tr>
+  <tr><td>Landed cost</td><td>The price paid plus the item's share of transport and other charges.</td></tr>
+  <tr><td>Yield</td><td>Actual output as a percentage of the planned output.</td></tr>
+  <tr><td>Cost of goods sold</td><td>The cost of the finished food that was sold, oldest first.</td></tr>
+  <tr><td>Gross margin</td><td>Sales minus the cost of goods sold.</td></tr>
+  <tr><td>Reversal</td><td>Undoing an approved record with a reason; the stock goes back where it came from.</td></tr>
+</table>
+
+</main>
+</body>
+</html>

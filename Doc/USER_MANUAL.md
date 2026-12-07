@@ -12,6 +12,10 @@ This manual is for the people who use Just Baked every day. Read **Part 1** firs
 
 The Admin can change what each role may do (Part 5.4). This manual describes the roles as they come out of the box.
 
+New to Just Baked? Start with the **illustrated guide** and the **workflow video** in `Doc/manual/`
+(`Just_Baked_User_Guide.pdf`, `Just_Baked_Workflow.mp4`). They walk through one working day with screenshots.
+They are regenerated from the running app with `pnpm --filter @jb/e2e manual` then `pnpm --filter @jb/e2e manual:pdf`.
+
 ---
 
 ## Part 1. The basics
