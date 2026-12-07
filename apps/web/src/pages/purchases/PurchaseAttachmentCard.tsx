@@ -67,7 +67,7 @@ export const PurchaseAttachmentCard = ({
   const Icon = a?.mimeType === 'application/pdf' ? FileText : Image;
 
   return (
-    <section className="rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+    <section className="rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
       <h2 className="mb-3 flex items-center gap-2 font-semibold text-fg">
         <Paperclip className="h-4 w-4" /> Attachment
       </h2>
@@ -131,7 +131,8 @@ export const PurchaseAttachmentCard = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-fg-subtle">
             No attachment.
-            {canChange && ' Attach the supplier’s invoice or receipt: PDF, JPEG or PNG, up to 5 MB.'}
+            {canChange &&
+              ' Attach the supplier’s invoice or receipt: PDF, JPEG or PNG, up to 5 MB.'}
           </p>
           {canChange && (
             <Button

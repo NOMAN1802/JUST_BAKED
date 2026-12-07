@@ -26,7 +26,7 @@ export const DataTable = <T,>({
   onRowClick,
 }: DataTableProps<T>) => (
   // `relative` keeps absolutely positioned children (sr-only headers) inside the scroll area.
-  <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+  <div className="relative overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
     <table className="min-w-full divide-y divide-line-soft text-sm">
       <thead className="bg-surface-2">
         <tr>

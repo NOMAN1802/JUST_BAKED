@@ -27,7 +27,7 @@ export const StatusBadge = ({ status, className }: { status: string; className?:
   return (
     <span
       className={cn(
-        'inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize',
+        'inline-flex rounded-sm px-3 py-1 text-xs font-semibold capitalize',
         STATUS_STYLES[key] ?? 'bg-surface-3 text-fg-muted',
         className,
       )}

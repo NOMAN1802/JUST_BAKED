@@ -76,7 +76,7 @@ export const PurchaseDetailPage = () => {
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           {flagged.length > 0 && p.status !== 'approved' && (
-            <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <div className="flex gap-3 rounded-sm border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
               <AlertTriangle className="h-5 w-5 shrink-0" />
               <p>
                 {flagged.length === 1 ? 'One price differs' : `${flagged.length} prices differ`}{' '}
@@ -85,7 +85,7 @@ export const PurchaseDetailPage = () => {
             </div>
           )}
 
-          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
             <table className="min-w-full divide-y divide-line-soft text-sm">
               <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
@@ -151,7 +151,7 @@ export const PurchaseDetailPage = () => {
           </section>
 
           <section className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+            <div className="rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
               <h2 className="mb-2 font-semibold text-fg">Extra charges</h2>
               {p.charges.length === 0 && <p className="text-fg-subtle">None</p>}
               {p.charges.map((c) => (
@@ -163,9 +163,9 @@ export const PurchaseDetailPage = () => {
                   <span>{formatMoney(c.amount)}</span>
                 </p>
               ))}
-              {p.note && <p className="mt-3 rounded-lg bg-surface-2 p-2 text-fg-2">{p.note}</p>}
+              {p.note && <p className="mt-3 rounded-sm bg-surface-2 p-2 text-fg-2">{p.note}</p>}
             </div>
-            <div className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+            <div className="space-y-1 rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
               <p className="flex justify-between text-fg-2">
                 Items <span>{formatMoney(p.subtotal)}</span>
               </p>
@@ -181,9 +181,7 @@ export const PurchaseDetailPage = () => {
           <PurchaseAttachmentCard
             purchase={p}
             canChange={
-              ['draft', 'rejected'].includes(p.status) &&
-              (own || isAdmin) &&
-              can('purchases:edit')
+              ['draft', 'rejected'].includes(p.status) && (own || isAdmin) && can('purchases:edit')
             }
           />
         </div>

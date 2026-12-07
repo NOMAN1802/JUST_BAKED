@@ -39,7 +39,7 @@ const RulesEditor = ({
     });
 
   return (
-    <section className="grid gap-6 rounded-xl border border-line-soft bg-surface p-6 shadow-card lg:grid-cols-3">
+    <section className="grid gap-6 rounded-sm border border-line-soft bg-surface p-6 shadow-card lg:grid-cols-3">
       <div>
         <h2 className="font-semibold text-fg">Notifications</h2>
         <p className="mt-1 text-sm text-fg-muted">

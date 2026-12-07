@@ -77,7 +77,7 @@ export const ImportModal = ({
       }
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-2 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-surface-2 p-4">
           <div className="text-sm text-fg-2">
             <p className="font-semibold text-fg">1. Start from the template</p>
             <p>It has the right columns and a “How to fill” sheet.</p>
@@ -96,7 +96,7 @@ export const ImportModal = ({
           </Button>
         </div>
 
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong p-6 text-center hover:border-brand hover:bg-brand-light/20">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-sm border-2 border-dashed border-line-strong p-6 text-center hover:border-brand hover:bg-brand-light/20">
           <FileSpreadsheet className="h-8 w-8 text-brand-fg" />
           <span className="text-sm font-semibold text-fg-2">
             {file ? file.name : '2. Choose the filled-in .xlsx file'}
@@ -121,16 +121,16 @@ export const ImportModal = ({
         {preview && (
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-xl bg-emerald-50 p-3">
+              <div className="rounded-sm bg-emerald-50 p-3">
                 <p className="text-2xl font-bold text-emerald-700">{preview.created}</p>
                 <p className="text-xs text-emerald-700">new</p>
               </div>
-              <div className="rounded-xl bg-sky-50 p-3">
+              <div className="rounded-sm bg-sky-50 p-3">
                 <p className="text-2xl font-bold text-sky-700">{preview.updated}</p>
                 <p className="text-xs text-sky-700">updates</p>
               </div>
               <div
-                className={`rounded-xl p-3 ${preview.errors.length ? 'bg-rose-50' : 'bg-surface-2'}`}
+                className={`rounded-sm p-3 ${preview.errors.length ? 'bg-rose-50' : 'bg-surface-2'}`}
               >
                 <p
                   className={`text-2xl font-bold ${preview.errors.length ? 'text-rose-700' : 'text-fg-subtle'}`}
@@ -171,7 +171,7 @@ export const ImportModal = ({
                     Download errors
                   </Button>
                 </div>
-                <div className="max-h-56 overflow-y-auto rounded-xl border border-rose-100">
+                <div className="max-h-56 overflow-y-auto rounded-sm border border-rose-100">
                   <table className="min-w-full text-sm">
                     <tbody className="divide-y divide-rose-50">
                       {preview.errors.map((e) => (

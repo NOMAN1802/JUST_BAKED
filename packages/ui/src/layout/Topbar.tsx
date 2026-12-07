@@ -47,7 +47,7 @@ export const Topbar = ({
       <button
         type="button"
         onClick={onMenuClick}
-        className="rounded-lg p-2 text-fg-muted hover:bg-surface-3 lg:hidden"
+        className="rounded-sm p-2 text-fg-muted hover:bg-surface-3 lg:hidden"
         aria-label="Open menu"
       >
         <Menu className="h-5 w-5" />
@@ -56,7 +56,7 @@ export const Topbar = ({
       <button
         type="button"
         onClick={toggle}
-        className="rounded-lg p-2 text-fg-muted hover:bg-surface-3 hover:text-brand-fg"
+        className="rounded-sm p-2 text-fg-muted hover:bg-surface-3 hover:text-brand-fg"
         aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
       >
@@ -66,7 +66,7 @@ export const Topbar = ({
         <button
           type="button"
           onClick={onNotificationsClick}
-          className="relative rounded-lg p-2 text-fg-muted hover:bg-surface-3"
+          className="relative rounded-sm p-2 text-fg-muted hover:bg-surface-3"
           aria-label={`Notifications (${notificationCount})`}
         >
           <Bell className="h-5 w-5" />
@@ -82,7 +82,7 @@ export const Topbar = ({
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex items-center gap-2 rounded-lg p-1 pr-2 hover:bg-surface-3"
+            className="flex items-center gap-2 rounded-sm p-1 pr-2 hover:bg-surface-3"
             aria-haspopup="menu"
             aria-expanded={open}
           >
@@ -98,7 +98,7 @@ export const Topbar = ({
           {open && userMenu.length > 0 && (
             <div
               role="menu"
-              className="absolute right-0 z-30 mt-2 w-48 rounded-xl border border-line bg-surface py-1 shadow-card"
+              className="absolute right-0 z-30 mt-2 w-48 rounded-sm border border-line bg-surface py-1 shadow-card"
             >
               {userMenu.map((item) => (
                 <button

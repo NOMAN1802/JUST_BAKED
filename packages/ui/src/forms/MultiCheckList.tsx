@@ -41,7 +41,7 @@ export const MultiCheckList = ({
     <Field label={label} htmlFor={id} error={error} hint={hint ?? `${value.length} selected`}>
       <div
         id={id}
-        className="rounded-lg border border-line-strong bg-surface"
+        className="rounded-sm border border-line-strong bg-surface"
         role="group"
         aria-label={label}
       >
@@ -63,7 +63,7 @@ export const MultiCheckList = ({
           {shown.map((o) => (
             <label
               key={o.value}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-surface-2"
+              className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm hover:bg-surface-2"
             >
               <input
                 type="checkbox"

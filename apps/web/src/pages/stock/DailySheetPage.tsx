@@ -75,7 +75,7 @@ export const DailySheetPage = () => {
           Show value (৳) instead of quantity
         </label>
       </div>
-      <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+      <div className="relative overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
         <table className="min-w-full divide-y divide-line-soft text-sm">
           <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>

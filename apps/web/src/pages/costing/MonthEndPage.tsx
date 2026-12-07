@@ -61,7 +61,7 @@ export const MonthEndPage = () => {
           onChange={(e) => e.target.value && setMonth(e.target.value)}
         />
       </div>
-      <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+      <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
         <table className="min-w-full divide-y divide-line-soft text-sm">
           <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>
@@ -100,7 +100,7 @@ export const MonthEndPage = () => {
                     <input
                       inputMode="decimal"
                       aria-label={`${t.name} amount`}
-                      className="h-10 w-32 rounded-lg border border-line-strong px-3 text-right"
+                      className="h-10 w-32 rounded-sm border border-line-strong px-3 text-right"
                       value={amounts[t.id] ?? t.defaultValue}
                       onChange={(e) => setAmounts((a) => ({ ...a, [t.id]: e.target.value }))}
                     />
@@ -125,7 +125,7 @@ export const MonthEndPage = () => {
                     </span>
                   ) : (
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${ended ? 'bg-amber-100 text-amber-700' : 'bg-surface-3 text-fg-muted'}`}
+                      className={`rounded-sm px-3 py-1 text-xs font-semibold ${ended ? 'bg-amber-100 text-amber-700' : 'bg-surface-3 text-fg-muted'}`}
                     >
                       {ended ? 'Not spread yet' : 'Month not ended'}
                     </span>

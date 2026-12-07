@@ -130,12 +130,12 @@ export const CostBreakdownPage = () => {
         </div>
       </div>
       {data && data.totals.provisional > 0 && (
-        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <p className="rounded-sm border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           {data.totals.provisional} production{data.totals.provisional === 1 ? ' is' : 's are'}{' '}
           still provisional: the oil share is added when the oil batch closes.
         </p>
       )}
-      <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+      <div className="relative overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
         <table className="min-w-full divide-y divide-line-soft text-sm">
           <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>

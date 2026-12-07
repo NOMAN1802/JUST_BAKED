@@ -84,7 +84,7 @@ const OilBatchForm = ({ existing }: { existing: OilBatchDto | undefined }) => {
         title={existing ? `Edit ${existing.number}` : 'Open an oil batch'}
         description="Take oil from the store once; the productions that fry in it share its cost."
       />
-      <section className="space-y-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+      <section className="space-y-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
         <h2 className="font-semibold text-fg">Which oil?</h2>
         {options && options.materials.length === 0 && (
           <p className="text-sm text-fg-muted">
@@ -98,7 +98,7 @@ const OilBatchForm = ({ existing }: { existing: OilBatchDto | undefined }) => {
               type="button"
               onClick={() => setMaterialId(m.id)}
               className={cn(
-                'min-h-16 rounded-xl border p-3 text-left transition',
+                'min-h-16 rounded-sm border p-3 text-left transition',
                 m.id === materialId
                   ? 'border-brand bg-brand-light/50'
                   : 'border-line bg-surface hover:border-brand',
@@ -137,7 +137,7 @@ const OilBatchForm = ({ existing }: { existing: OilBatchDto | undefined }) => {
         </div>
         <TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
       </section>
-      <div className="sticky bottom-0 z-20 flex justify-end gap-3 rounded-xl border border-line-soft bg-surface/95 p-3 shadow-card backdrop-blur">
+      <div className="sticky bottom-0 z-20 flex justify-end gap-3 rounded-sm border border-line-soft bg-surface/95 p-3 shadow-card backdrop-blur">
         <Button
           variant="secondary"
           size="lg"

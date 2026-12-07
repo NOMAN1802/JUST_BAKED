@@ -44,7 +44,7 @@ const Section = ({
   description: string;
   children: ReactNode;
 }) => (
-  <section className="grid gap-6 rounded-xl border border-line-soft bg-surface p-6 shadow-card lg:grid-cols-3">
+  <section className="grid gap-6 rounded-sm border border-line-soft bg-surface p-6 shadow-card lg:grid-cols-3">
     <div>
       <h2 className="font-semibold text-fg">{title}</h2>
       <p className="mt-1 text-sm text-fg-muted">{description}</p>
@@ -163,7 +163,7 @@ export const SettingsPage = () => {
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-fg-2">Logo</p>
           <div className="flex items-center gap-3">
-            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface-2">
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-sm border border-line bg-surface-2">
               {logo ? (
                 <img src={logo} alt="Company logo" className="h-full w-full object-contain" />
               ) : (
@@ -172,7 +172,7 @@ export const SettingsPage = () => {
             </div>
             {editable && (
               <div className="flex gap-2">
-                <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-fg-2 hover:bg-surface-2">
+                <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-sm border border-line-strong bg-surface px-3 text-xs font-semibold text-fg-2 hover:bg-surface-2">
                   <ImagePlus className="h-4 w-4" /> {logo ? 'Replace' : 'Upload'}
                   <input
                     type="file"

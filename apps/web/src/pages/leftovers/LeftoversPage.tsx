@@ -67,7 +67,7 @@ export const LeftoversPage = () => {
       header: 'What happened',
       render: (l) => (
         <span
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${EFFECT_TONE[l.action.effect]}`}
+          className={`rounded-sm px-2.5 py-1 text-xs font-semibold ${EFFECT_TONE[l.action.effect]}`}
         >
           {l.action.name}
           {l.convertTo && ` → ${l.convertTo.item.name}`}

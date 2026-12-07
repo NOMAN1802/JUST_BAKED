@@ -42,7 +42,7 @@ export const RecipesPage = () => {
           <span className="font-semibold text-fg">{r.foodItem.name}</span>
           <span className="ml-2 font-mono text-xs text-fg-subtle">{r.foodItem.code}</span>
           {r.foodItem.isPrepared && (
-            <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
+            <span className="ml-2 rounded-sm bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
               Prepared item
             </span>
           )}

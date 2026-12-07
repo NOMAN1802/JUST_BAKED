@@ -246,7 +246,7 @@ export const SalesRunDetailPage = () => {
         actions={<StatusBadge status={r.status} />}
       />
       {r.message && (
-        <p className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+        <p className="rounded-sm border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           {r.message}
         </p>
       )}
@@ -259,7 +259,7 @@ export const SalesRunDetailPage = () => {
         <StatCard label="Stock short" value={r.shortages} />
       </div>
       {r.pendingMapping > 0 && (
-        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <p className="rounded-sm border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           {r.pendingMapping} line{r.pendingMapping === 1 ? ' is' : 's are'} waiting for an item
           mapping.{' '}
           <Link to="/sales/mapping" className="font-semibold underline">
@@ -269,7 +269,7 @@ export const SalesRunDetailPage = () => {
         </p>
       )}
       {r.errorRows.length > 0 && (
-        <section className="space-y-3 rounded-2xl border border-rose-200 bg-surface p-5 shadow-sm">
+        <section className="space-y-3 rounded-sm border border-rose-200 bg-surface p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-fg">Rows that could not be read</h2>
             <Button

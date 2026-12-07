@@ -53,7 +53,7 @@ export const LeftoverDetailPage = () => {
         title={`${l.foodItem.name} · ${l.number}`}
         description={`${formatDate(l.date)} · ${l.kitchen.name}`}
       />
-      <section className="divide-y divide-line-soft rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+      <section className="divide-y divide-line-soft rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
         {row('Status', <StatusBadge status={l.status} />)}
         {row('Quantity', fmtQty(l.qty, l.foodItem.unit))}
         {row(

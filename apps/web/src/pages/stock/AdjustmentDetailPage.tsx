@@ -59,7 +59,7 @@ export const AdjustmentDetailPage = ({ type }: { type: AdjustmentType }) => {
         description={`${formatDate(a.date)}${a.reason ? ` · ${a.reason.name}` : ''}${a.note ? ` · ${a.note}` : ''}`}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-        <section className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <section className="relative overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
           <table className="min-w-full divide-y divide-line-soft text-sm">
             <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>

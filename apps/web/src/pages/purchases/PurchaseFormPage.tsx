@@ -145,7 +145,9 @@ export const PurchaseFormPage = () => {
             }).unwrap();
           } catch (e) {
             // Saved, but not sent: the attachment can be added again on the purchase page.
-            toast.error(`${saved.number} saved as draft, but the attachment was not: ${errorMessage(e)}`);
+            toast.error(
+              `${saved.number} saved as draft, but the attachment was not: ${errorMessage(e)}`,
+            );
             navigate(`/purchases/${saved.id}`);
             return;
           }
@@ -202,7 +204,7 @@ export const PurchaseFormPage = () => {
         }
       />
 
-      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
         <TextField
           label="Date"
           type="date"
@@ -228,7 +230,7 @@ export const PurchaseFormPage = () => {
         <div className="sm:col-span-2 lg:col-span-4">
           <p className="mb-1 text-sm font-medium text-fg-2">Attachment (optional)</p>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 font-semibold text-fg-2 hover:border-brand focus-within:ring-2 focus-within:ring-brand">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-sm border border-line-strong bg-surface px-3 font-semibold text-fg-2 hover:border-brand focus-within:ring-2 focus-within:ring-brand">
               <Paperclip className="h-4 w-4" />
               {file ? 'Choose another file' : 'Choose file'}
               <input
@@ -256,8 +258,8 @@ export const PurchaseFormPage = () => {
               </span>
             ) : existing?.attachment ? (
               <span className="text-fg-muted">
-                Attached: <span className="font-semibold">{existing.attachment.fileName}</span>.
-                A new file replaces it.
+                Attached: <span className="font-semibold">{existing.attachment.fileName}</span>. A
+                new file replaces it.
               </span>
             ) : (
               <span className="text-fg-subtle">
@@ -268,7 +270,7 @@ export const PurchaseFormPage = () => {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+      <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-fg">Items</h2>
           <Button
@@ -402,7 +404,7 @@ export const PurchaseFormPage = () => {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+        <div className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-semibold text-fg">Extra charges</h2>
@@ -464,7 +466,7 @@ export const PurchaseFormPage = () => {
             );
           })}
         </div>
-        <div className="space-y-2 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+        <div className="space-y-2 rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
           <h2 className="font-semibold text-fg">Total</h2>
           <p className="flex justify-between text-fg-2">
             Items <span>{formatMoney(totals.subtotal.toFixed(2))}</span>

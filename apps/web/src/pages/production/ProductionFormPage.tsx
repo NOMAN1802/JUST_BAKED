@@ -201,7 +201,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
       />
 
       {!itemId ? (
-        <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+        <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
           <h2 className="font-semibold text-fg">What did you make?</h2>
           <div className="relative">
             <Search className="absolute top-3.5 left-3 h-5 w-5 text-fg-subtle" />
@@ -226,7 +226,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
                 key={i.id}
                 type="button"
                 onClick={() => pick(i.id)}
-                className="min-h-16 rounded-xl border border-line bg-surface p-3 text-left transition hover:border-brand hover:bg-brand-light/40"
+                className="min-h-16 rounded-sm border border-line bg-surface p-3 text-left transition hover:border-brand hover:bg-brand-light/40"
               >
                 <span className="block font-semibold text-fg">{i.name}</span>
                 <span className="block text-xs text-fg-muted">
@@ -238,7 +238,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
         </section>
       ) : (
         <>
-          <section className="space-y-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+          <section className="space-y-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold tracking-wider text-fg-subtle uppercase">Making</p>
@@ -303,7 +303,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
           </section>
 
           {oilLines.length > 0 && (
-            <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
+            <section className="space-y-3 rounded-sm border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
               <h2 className="flex items-center gap-2 font-semibold text-fg">
                 <Droplets className="h-5 w-5 text-amber-600" /> Which oil batch did you fry in?
               </h2>
@@ -323,7 +323,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
                     type="button"
                     onClick={() => setOilBatchId(b.id)}
                     className={cn(
-                      'min-h-12 rounded-xl border px-3 text-left text-sm font-semibold',
+                      'min-h-12 rounded-sm border px-3 text-left text-sm font-semibold',
                       b.id === oilBatchId
                         ? 'border-brand bg-brand-light/60 text-brand-fg'
                         : 'border-line bg-surface text-fg-2',
@@ -340,7 +340,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
             </section>
           )}
 
-          <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+          <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
             <h2 className="font-semibold text-fg">Ingredients used</h2>
             <ul className="divide-y divide-line-soft">
               {recipeLines.map((l, i) => {
@@ -357,12 +357,12 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
                       <p className="font-semibold text-fg">
                         {l.ingredient.name}
                         {l.fromOilBatch && (
-                          <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                          <span className="ml-2 inline-flex items-center gap-1 rounded-sm bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                             <Droplets className="h-3 w-3" /> From oil batch
                           </span>
                         )}
                         {l.ingredientType === 'item' && (
-                          <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
+                          <span className="ml-2 rounded-sm bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
                             Prepared item
                           </span>
                         )}
@@ -382,7 +382,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
                         )}
                       </p>
                     </div>
-                    <div className="flex h-12 items-center rounded-xl border border-line-strong bg-surface px-3 focus-within:ring-2 focus-within:ring-brand/30">
+                    <div className="flex h-12 items-center rounded-sm border border-line-strong bg-surface px-3 focus-within:ring-2 focus-within:ring-brand/30">
                       <input
                         inputMode="decimal"
                         aria-label={`Actual ${l.ingredient.name}`}
@@ -412,7 +412,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
             </ul>
           </section>
 
-          <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+          <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-fg">Extra costs</h2>
               <Button
@@ -442,7 +442,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
                   className="grid grid-cols-[1fr_9rem_3rem] items-center gap-2"
                 >
                   <p className="font-medium text-fg">{t?.name ?? 'Extra cost'}</p>
-                  <div className="flex h-12 items-center rounded-xl border border-line-strong bg-surface px-3">
+                  <div className="flex h-12 items-center rounded-sm border border-line-strong bg-surface px-3">
                     <input
                       inputMode="decimal"
                       aria-label={`${t?.name ?? 'Extra cost'} value`}
@@ -471,7 +471,7 @@ const ProductionForm = ({ existing }: { existing: ProductionDto | undefined }) =
             <TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
           </section>
 
-          <div className="sticky bottom-0 z-20 -mx-1 rounded-xl border border-line-soft bg-surface/95 p-3 shadow-card backdrop-blur">
+          <div className="sticky bottom-0 z-20 -mx-1 rounded-sm border border-line-soft bg-surface/95 p-3 shadow-card backdrop-blur">
             <div className="flex justify-end gap-3">
               <Button
                 variant="secondary"

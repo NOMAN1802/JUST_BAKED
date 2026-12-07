@@ -37,9 +37,9 @@ import { useDashboardQuery } from '@/services/reportsApi';
 type ChartTheme = ReturnType<typeof useChartTheme>;
 
 /**
- * Chart colours come from the theme (`CHART_THEME` in @jb/ui): categorical slots 1-3 (violet,
- * aqua, orange) in fixed order, validated for light and dark. One axis per chart, a legend for 2+
- * series, and a table view (aqua and orange are under 3:1 on white).
+ * Chart colours come from the theme (`CHART_THEME` in @jb/ui): categorical slots 1-3 (tomato,
+ * teal, amber) in fixed order, lighter in dark mode. One axis per chart, a legend for 2+
+ * series, and a table view (amber is under 3:1 on white).
  */
 const chartColours = (c: ChartTheme) => ({
   SERIES: { sales: c.series[0], cost: c.series[1], margin: c.series[2] },
@@ -49,7 +49,7 @@ const chartColours = (c: ChartTheme) => ({
     contentStyle: {
       background: c.surface,
       border: `1px solid ${c.grid}`,
-      borderRadius: 8,
+      borderRadius: 4,
       fontSize: 12,
     },
     labelStyle: { color: c.ink },
@@ -73,7 +73,7 @@ const Panel = ({
   action?: ReactNode;
   className?: string;
 }) => (
-  <section className={`rounded-xl border border-line-soft bg-surface shadow-card ${className}`}>
+  <section className={`rounded-sm border border-line-soft bg-surface shadow-card ${className}`}>
     <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line-soft px-5 py-3">
       <h2 className="font-semibold text-fg">{title}</h2>
       {action}
@@ -107,11 +107,7 @@ const Bars = ({ data, c }: { data: { label: string; value: string }[]; c: ChartT
           axisLine={false}
           tickLine={false}
         />
-        <Tooltip
-          {...tip}
-          cursor={{ fill: c.cursor }}
-          formatter={(v) => formatMoney(Number(v))}
-        />
+        <Tooltip {...tip} cursor={{ fill: c.cursor }} formatter={(v) => formatMoney(Number(v))} />
         <Bar dataKey="v" name="Value" fill={SERIES.sales} radius={[0, 4, 4, 0]} barSize={18}>
           <LabelList
             dataKey="v"
@@ -126,7 +122,7 @@ const Bars = ({ data, c }: { data: { label: string; value: string }[]; c: ChartT
 };
 
 const alertClass =
-  'flex items-center gap-3 rounded-xl border p-3 text-sm shadow-card transition hover:-translate-y-0.5';
+  'flex items-center gap-3 rounded-sm border p-3 text-sm shadow-card transition hover:-translate-y-0.5';
 const ALERT_TONE = {
   warn: 'border-amber-200 bg-amber-50 text-amber-800',
   danger: 'border-rose-200 bg-rose-50 text-rose-800',
@@ -206,7 +202,7 @@ export const AdminDashboardPage = () => {
         title="Dashboard"
         description="Purchase, production, sales and margin for the chosen period."
       />
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line-soft bg-surface p-4 shadow-card">
+      <div className="flex flex-wrap items-end gap-3 rounded-sm border border-line-soft bg-surface p-4 shadow-card">
         <div className="w-40">
           <TextField
             label="From"
@@ -304,8 +300,8 @@ export const AdminDashboardPage = () => {
         <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {alerts.pendingApprovals > 0 && (
             <Link to="/approvals" className={`${alertClass} ${ALERT_TONE.warn} font-semibold`}>
-              <ClipboardCheck className="h-4 w-4 shrink-0" /> {alerts.pendingApprovals} waiting
-              for approval
+              <ClipboardCheck className="h-4 w-4 shrink-0" /> {alerts.pendingApprovals} waiting for
+              approval
             </Link>
           )}
           {alerts.unmappedSales > 0 && (

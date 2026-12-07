@@ -39,7 +39,7 @@ export const Modal = ({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cn('relative w-full rounded-2xl bg-surface shadow-card', widths[size])}
+        className={cn('relative w-full rounded-sm bg-surface shadow-card', widths[size])}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line-soft px-6 py-4">
           <div>
@@ -49,7 +49,7 @@ export const Modal = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-fg-subtle hover:text-fg-2"
+            className="rounded-sm p-1 text-fg-subtle hover:text-fg-2"
             aria-label="Close"
           >
             <X className="h-5 w-5" />

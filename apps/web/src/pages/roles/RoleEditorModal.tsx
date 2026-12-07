@@ -128,7 +128,7 @@ const RoleEditor = ({ role, onClose }: Omit<RoleEditorModalProps, 'open'>) => {
           onChange={(e) => setRestrict(e.target.checked)}
         />
 
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <div className="overflow-x-auto rounded-sm border border-line">
           <table className="min-w-full text-sm">
             <thead className="bg-surface-2 text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>

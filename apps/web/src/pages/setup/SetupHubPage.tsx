@@ -43,9 +43,9 @@ export const SetupHubPage = () => {
       {can('settings:view') && (
         <Link
           to="/setup/settings"
-          className="flex items-center gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card transition hover:border-brand hover:shadow-card"
+          className="flex items-center gap-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card transition hover:border-brand hover:shadow-card"
         >
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand-fg">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-sm bg-brand-light text-brand-fg">
             <Settings2 className="h-5 w-5" />
           </span>
           <div className="flex-1">
@@ -75,7 +75,7 @@ export const SetupHubPage = () => {
                 <Link
                   key={k}
                   to={`/setup/${k}`}
-                  className="group rounded-xl border border-line-soft bg-surface p-4 shadow-card transition hover:border-brand hover:shadow-card"
+                  className="group rounded-sm border border-line-soft bg-surface p-4 shadow-card transition hover:border-brand hover:shadow-card"
                 >
                   <p className="flex items-center justify-between font-semibold text-fg">
                     {MASTER_CONFIGS[k].title}

@@ -57,7 +57,7 @@ const ReasonForm = ({
           rows={3}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="block w-full rounded-lg border border-line-strong px-3 py-2 text-sm shadow-sm focus:border-brand focus:ring-4 focus:ring-brand/20 focus:outline-none"
+          className="block w-full rounded-sm border border-line-strong px-3 py-2 text-sm shadow-sm focus:border-brand focus:ring-4 focus:ring-brand/20 focus:outline-none"
           placeholder="This is saved with the record and in the audit log"
         />
       </label>

@@ -96,8 +96,8 @@ export const SalesImportPage = () => {
         title="Import a sales file"
         description="CSV or Excel, one row per sale line, with a header row: sale_date (DD/MM/YYYY), receipt_no, item_code or item_name, quantity and net_amount are needed."
       />
-      <section className="flex flex-wrap items-end gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
-        <label className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-brand px-5 font-semibold text-brand-fg hover:bg-brand-light/40">
+      <section className="flex flex-wrap items-end gap-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
+        <label className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-sm border border-dashed border-brand px-5 font-semibold text-brand-fg hover:bg-brand-light/40">
           <FileUp className="h-5 w-5" />
           {file ? file.name : 'Choose a .csv or .xlsx file'}
           <input
@@ -124,7 +124,7 @@ export const SalesImportPage = () => {
       </section>
 
       {preview && (
-        <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+        <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
           <h2 className="font-semibold text-fg">Columns</h2>
           {preview.missingColumns.length > 0 && (
             <p className="text-sm text-amber-700">
@@ -180,13 +180,13 @@ export const SalesImportPage = () => {
             {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((k) => (
               <span
                 key={k}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS[k].tone}`}
+                className={`rounded-sm px-3 py-1 text-xs font-semibold ${STATUS[k].tone}`}
               >
                 {STATUS[k].label} {c[k]}
               </span>
             ))}
           </div>
-          <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <div className="relative overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
             <table className="min-w-full divide-y divide-line-soft text-sm">
               <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
@@ -204,7 +204,7 @@ export const SalesImportPage = () => {
                     <td className="px-4 py-2 text-fg-muted">{r.rowNo}</td>
                     <td className="px-4 py-2">
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${STATUS[r.status].tone}`}
+                        className={`rounded-sm px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${STATUS[r.status].tone}`}
                       >
                         {STATUS[r.status].label}
                       </span>

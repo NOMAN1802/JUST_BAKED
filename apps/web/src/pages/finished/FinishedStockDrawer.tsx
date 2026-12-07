@@ -62,7 +62,7 @@ export const FinishedStockDrawer = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-fg-subtle hover:text-fg-2"
+            className="rounded-sm p-1 text-fg-subtle hover:text-fg-2"
             aria-label="Close"
           >
             <X className="h-5 w-5" />

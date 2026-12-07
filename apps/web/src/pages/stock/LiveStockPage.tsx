@@ -21,7 +21,7 @@ import { MaterialStockDrawer } from './MaterialStockDrawer';
 const AlertPill = ({ alert }: { alert: LiveStockRow['alert'] }) =>
   alert ? (
     <span
-      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${alert === 'out' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}
+      className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${alert === 'out' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}
     >
       {alert === 'out' ? 'Out of stock' : 'Low'}
     </span>

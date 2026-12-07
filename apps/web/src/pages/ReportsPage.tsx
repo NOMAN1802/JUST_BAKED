@@ -39,7 +39,7 @@ const numeric = (kind?: string) =>
   kind === 'money' || kind === 'rate' || kind === 'qty' || kind === 'pct' || kind === 'int';
 
 const Table = ({ r }: { r: ReportResultDto }) => (
-  <div className="relative max-h-[65vh] overflow-auto rounded-xl border border-line-soft bg-surface shadow-card">
+  <div className="relative max-h-[65vh] overflow-auto rounded-sm border border-line-soft bg-surface shadow-card">
     <table className="min-w-full divide-y divide-line-soft text-sm">
       <thead className="sticky top-0 bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
         <tr>
@@ -170,7 +170,7 @@ export const ReportsPage = () => {
                       type="button"
                       onClick={() => setParams({ report: r.key })}
                       className={cn(
-                        'w-full rounded-lg px-3 py-2 text-left text-sm',
+                        'w-full rounded-sm px-3 py-2 text-left text-sm',
                         r.key === key
                           ? 'bg-brand-light font-semibold text-brand-fg'
                           : 'text-fg-2 hover:bg-surface-3',

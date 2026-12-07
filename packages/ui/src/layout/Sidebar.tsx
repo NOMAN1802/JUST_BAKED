@@ -15,9 +15,9 @@ export interface SidebarProps {
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+    'flex items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium transition-colors',
     isActive
-      ? 'bg-brand-light font-semibold text-brand-fg'
+      ? 'bg-brand font-semibold text-white shadow-sm'
       : 'text-fg-2 hover:bg-surface-2 hover:text-brand-fg',
   );
 
@@ -26,7 +26,7 @@ const LinkRow = ({ item, onNavigate }: { item: NavLinkItem; onNavigate: () => vo
     <item.icon className="h-4 w-4 shrink-0" />
     <span className="flex-1 truncate">{item.label}</span>
     {item.badge !== undefined && (
-      <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-white">
+      <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-white ring-2 ring-surface">
         {item.badge}
       </span>
     )}
@@ -45,7 +45,7 @@ const GroupRow = ({ item, onNavigate }: { item: NavGroupItem; onNavigate: () => 
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         className={cn(
-          'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+          'flex w-full items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium transition-colors',
           containsActive
             ? 'font-semibold text-brand-fg'
             : 'text-fg-2 hover:bg-surface-2 hover:text-brand-fg',
@@ -70,9 +70,9 @@ const SidebarBody = ({ brand, brandMark, logoUrl, items, onClose }: Omit<Sidebar
   <div className="flex h-full w-64 flex-col border-r border-line bg-surface">
     <div className="flex h-16 items-center gap-3 border-b border-line px-5">
       {logoUrl ? (
-        <img src={logoUrl} alt={brand} className="h-8 w-8 rounded-lg object-contain" />
+        <img src={logoUrl} alt={brand} className="h-8 w-8 rounded-sm object-contain" />
       ) : (
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-linear-to-br from-brand to-accent text-sm font-bold text-white">
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-sm bg-linear-to-br from-brand to-accent text-sm font-bold text-white">
           {brandMark ?? brand.slice(0, 2).toUpperCase()}
         </span>
       )}
@@ -80,7 +80,7 @@ const SidebarBody = ({ brand, brandMark, logoUrl, items, onClose }: Omit<Sidebar
       <button
         type="button"
         onClick={onClose}
-        className="ml-auto rounded-md p-1 text-fg-subtle hover:text-fg lg:hidden"
+        className="ml-auto rounded-sm p-1 text-fg-subtle hover:text-fg lg:hidden"
         aria-label="Close menu"
       >
         <X className="h-5 w-5" />

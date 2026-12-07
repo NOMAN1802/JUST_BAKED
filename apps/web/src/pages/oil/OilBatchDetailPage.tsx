@@ -90,13 +90,13 @@ export const OilBatchDetailPage = () => {
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           {b.stale && (
-            <p className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <p className="flex items-center gap-2 rounded-sm border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
               <AlertTriangle className="h-5 w-5" /> This batch has been open longer than the
               reminder setting. Close it when the oil is finished.
             </p>
           )}
           {b.pendingProductions.length > 0 && b.status === 'open' && (
-            <p className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800">
+            <p className="rounded-sm border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800">
               Waiting productions:{' '}
               {b.pendingProductions.map((p, i) => (
                 <span key={p.id}>
@@ -128,7 +128,7 @@ export const OilBatchDetailPage = () => {
             />
           </div>
 
-          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
             <h2 className="px-4 pt-4 font-semibold text-fg">Oil going in</h2>
             <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
               <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
@@ -194,7 +194,7 @@ export const OilBatchDetailPage = () => {
             </table>
           </section>
 
-          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
             <h2 className="px-4 pt-4 font-semibold text-fg">Productions sharing this oil</h2>
             <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
               <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
@@ -248,7 +248,7 @@ export const OilBatchDetailPage = () => {
           </section>
 
           {b.close && (
-            <section className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+            <section className="space-y-1 rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
               <h2 className="mb-2 font-semibold text-fg">
                 {b.status === 'closing' ? 'Closing (waiting for approval)' : 'Closed'}
               </h2>
@@ -542,7 +542,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
               type="button"
               onClick={() => setAction(k)}
               className={cn(
-                'min-h-12 rounded-xl border px-3 text-sm font-semibold',
+                'min-h-12 rounded-sm border px-3 text-sm font-semibold',
                 action === k
                   ? 'border-brand bg-brand-light/50 text-brand-fg'
                   : 'border-line text-fg-2',
@@ -576,7 +576,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
                 type="button"
                 onClick={() => setMethod(k)}
                 className={cn(
-                  'min-h-12 rounded-xl border px-3 text-sm font-semibold',
+                  'min-h-12 rounded-sm border px-3 text-sm font-semibold',
                   method === k
                     ? 'border-brand bg-brand-light/50 text-brand-fg'
                     : 'border-line text-fg-2',
@@ -597,7 +597,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
                 <span>
                   {l.production.number} · {l.production.foodItem.name}
                 </span>
-                <div className="flex h-12 items-center rounded-xl border border-line-strong px-3">
+                <div className="flex h-12 items-center rounded-sm border border-line-strong px-3">
                   <input
                     inputMode="decimal"
                     aria-label={`Share for ${l.production.number}`}
@@ -621,7 +621,7 @@ const CloseModal = ({ batch, onClose }: { batch: OilBatchDto; onClose: () => voi
             </p>
           </div>
         )}
-        <p className="rounded-xl bg-surface-2 p-3 text-sm text-fg-2">
+        <p className="rounded-sm bg-surface-2 p-3 text-sm text-fg-2">
           Cost to share: <strong>{formatMoney(net.toFixed(2))}</strong>
           {action !== 'discard' &&
             D(remaining).gt(0) &&

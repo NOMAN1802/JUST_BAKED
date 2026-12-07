@@ -22,7 +22,7 @@ export const StatCard = ({
   trend,
   chart,
 }: StatCardProps) => (
-  <div className="rounded-xl bg-surface p-5 shadow-card">
+  <div className="rounded-sm bg-surface p-5 shadow-card">
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -46,7 +46,7 @@ export const StatCard = ({
       {icon && (
         <span
           className={cn(
-            'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+            'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm',
             accent,
           )}
         >

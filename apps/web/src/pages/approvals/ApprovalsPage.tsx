@@ -36,9 +36,9 @@ export const ApprovalsPage = () => {
           <li key={i.id}>
             <Link
               to={i.link}
-              className="flex items-center gap-4 rounded-xl border border-line-soft bg-surface p-4 shadow-card transition hover:border-brand hover:shadow-card"
+              className="flex items-center gap-4 rounded-sm border border-line-soft bg-surface p-4 shadow-card transition hover:border-brand hover:shadow-card"
             >
-              <span className="w-24 shrink-0 rounded-lg bg-surface-3 px-2 py-1 text-center text-xs font-semibold text-fg-2">
+              <span className="w-24 shrink-0 rounded-sm bg-surface-3 px-2 py-1 text-center text-xs font-semibold text-fg-2">
                 {KIND[i.kind]}
               </span>
               <div className="min-w-0 flex-1">
@@ -56,9 +56,7 @@ export const ApprovalsPage = () => {
                   check
                 </span>
               )}
-              {i.amount && (
-                <span className="font-semibold text-fg">{formatMoney(i.amount)}</span>
-              )}
+              {i.amount && <span className="font-semibold text-fg">{formatMoney(i.amount)}</span>}
               <ChevronRight className="h-5 w-5 text-fg-subtle" />
             </Link>
           </li>

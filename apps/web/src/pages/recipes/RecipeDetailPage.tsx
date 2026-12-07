@@ -104,7 +104,7 @@ export const RecipeDetailPage = () => {
       />
 
       {!r.active && (
-        <p className="rounded-xl border border-line-soft bg-surface-2 p-4 text-sm text-fg-2">
+        <p className="rounded-sm border border-line-soft bg-surface-2 p-4 text-sm text-fg-2">
           This recipe is switched off, so it cannot be used for new production.
         </p>
       )}
@@ -116,7 +116,7 @@ export const RecipeDetailPage = () => {
             key={x.id}
             type="button"
             onClick={() => setParams(x.isActive ? {} : { version: x.id })}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold ${x.id === v.id ? 'border-brand bg-brand-light text-brand-fg' : 'border-line bg-surface text-fg-2 hover:border-line-strong'}`}
+            className={`rounded-sm border px-3 py-1 text-xs font-semibold ${x.id === v.id ? 'border-brand bg-brand-light text-brand-fg' : 'border-line bg-surface text-fg-2 hover:border-line-strong'}`}
             title={`${x.createdBy.name} · ${formatDateTime(x.createdAt)} · used ${x.usedBy}×`}
           >
             v{x.versionNo}
@@ -143,7 +143,7 @@ export const RecipeDetailPage = () => {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
-          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
             <table className="min-w-full divide-y divide-line-soft text-sm">
               <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
@@ -161,12 +161,12 @@ export const RecipeDetailPage = () => {
                         <p className="font-semibold text-fg">
                           {l.ingredient.name}
                           {l.ingredientType === 'item' && (
-                            <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
+                            <span className="ml-2 rounded-sm bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
                               Prepared item
                             </span>
                           )}
                           {l.fromOilBatch && (
-                            <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                            <span className="ml-2 rounded-sm bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                               From oil batch
                             </span>
                           )}
@@ -197,7 +197,7 @@ export const RecipeDetailPage = () => {
             </table>
           </section>
 
-          <section className="rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+          <section className="rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
             <h2 className="mb-2 font-semibold text-fg">Default extra costs</h2>
             {v.extraCosts.length === 0 && <p className="text-fg-subtle">None</p>}
             {v.extraCosts.map((x) => (
@@ -215,12 +215,12 @@ export const RecipeDetailPage = () => {
                 </span>
               </p>
             ))}
-            {v.note && <p className="mt-3 rounded-lg bg-surface-2 p-2 text-fg-2">{v.note}</p>}
+            {v.note && <p className="mt-3 rounded-sm bg-surface-2 p-2 text-fg-2">{v.note}</p>}
           </section>
         </div>
 
         <aside className="space-y-4">
-          <section className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+          <section className="space-y-1 rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
             <h2 className="mb-2 text-sm font-bold tracking-wider text-fg-muted uppercase">
               Estimated cost
             </h2>
@@ -246,7 +246,7 @@ export const RecipeDetailPage = () => {
               From today’s oldest price tags first (FIFO), so it changes as stock moves.
             </p>
           </section>
-          <section className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+          <section className="space-y-1 rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold tracking-wider text-fg-muted uppercase">
                 Version {v.versionNo}

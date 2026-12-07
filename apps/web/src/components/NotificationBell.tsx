@@ -35,7 +35,7 @@ export const NotificationBell = () => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative rounded-lg p-2 text-fg-muted hover:bg-surface-3"
+        className="relative rounded-sm p-2 text-fg-muted hover:bg-surface-3"
         aria-label={`Notifications (${unread} unread)`}
         aria-expanded={open}
       >
@@ -48,7 +48,7 @@ export const NotificationBell = () => {
       </button>
       {open && (
         <div
-          className="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-xl border border-line bg-surface shadow-card sm:w-96"
+          className="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-sm border border-line bg-surface shadow-card sm:w-96"
           role="dialog"
           aria-label="Notifications"
         >

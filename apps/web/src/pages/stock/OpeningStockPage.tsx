@@ -174,7 +174,7 @@ export const OpeningStockPage = () => {
       />
       {data && (
         <div
-          className={`flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border p-4 text-sm ${data.locked ? 'border-violet-200 bg-violet-50 text-violet-800' : 'border-line bg-surface text-fg-2'}`}
+          className={`flex flex-wrap items-center gap-x-6 gap-y-1 rounded-sm border p-4 text-sm ${data.locked ? 'border-violet-200 bg-violet-50 text-violet-800' : 'border-line bg-surface text-fg-2'}`}
         >
           <span className="font-semibold">{data.locked ? 'Locked' : 'Open for entry'}</span>
           {data.locked && data.lockedBy && (
@@ -199,7 +199,7 @@ export const OpeningStockPage = () => {
           aria-label="Find a material"
         />
       </div>
-      <div className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+      <div className="relative overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
         <table className="min-w-full divide-y divide-line-soft text-sm">
           <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
             <tr>

@@ -1,6 +1,6 @@
 /*
  * Just Baked design tokens (Tailwind v4 @theme).
- * Purple brand, light and dark themes. Dark mode is the `.dark` class on <html> (see lib/theme.ts).
+ * Tomato red brand, light and dark themes. Dark mode is the `.dark` class on <html> (see lib/theme.ts).
  * Screens use the semantic tokens (canvas, surface, fg, line, brand-fg) rather than raw greys, so
  * both themes come from this file. Import after `@import "tailwindcss";` in the app stylesheet.
  */
@@ -10,34 +10,34 @@
   --font-sans: 'DM Sans', system-ui, sans-serif;
 
   /* Brand: fills and borders use brand; brand-fg is the text step (AA on surfaces in both themes). */
-  --color-brand: #6c5ffc;
-  --color-brand-dark: #5a4ee0;
-  --color-brand-light: #efedff;
-  --color-brand-fg: #5b4fe9;
-  --color-accent: #05c3fb;
+  --color-brand: #a50e26;
+  --color-brand-dark: #820b1e;
+  --color-brand-light: #f8e3e6;
+  --color-brand-fg: #990d24;
+  --color-accent: #c2431a;
 
   --color-success: #13bf8a;
   --color-warning: #f7b731;
-  --color-danger: #e82646;
-  --color-muted: #74829c;
+  --color-danger: #d61f3f;
+  --color-muted: #8a7f80;
 
   /* Neutrals. canvas = page, surface = cards and inputs, surface-2..4 = subtle fills. */
-  --color-canvas: #f0f0f5;
+  --color-canvas: #f6f4f3;
   --color-surface: #ffffff;
-  --color-surface-2: #f7f7fb;
-  --color-surface-3: #efeff6;
-  --color-surface-4: #e4e5ef;
+  --color-surface-2: #faf8f7;
+  --color-surface-3: #f3f0ee;
+  --color-surface-4: #e9e4e1;
   /* Text: fg (headings, values), fg-2 (body), fg-muted (secondary, 4.9:1), fg-subtle (hints). */
-  --color-fg: #282f53;
-  --color-fg-2: #4a5173;
-  --color-fg-muted: #64708f;
-  --color-fg-subtle: #8d96b3;
+  --color-fg: #2a2324;
+  --color-fg-2: #4d4446;
+  --color-fg-muted: #6e6466;
+  --color-fg-subtle: #9a8f90;
   /* Borders and dividers. */
-  --color-line-soft: #f0f1f6;
-  --color-line: #e6e8f0;
-  --color-line-strong: #d3d6e3;
+  --color-line-soft: #f3efed;
+  --color-line: #e8e2df;
+  --color-line-strong: #d6ceca;
 
-  --shadow-card: 0 4px 25px rgba(40, 47, 83, 0.06);
+  --shadow-card: 0 4px 25px rgba(42, 35, 36, 0.06);
 }
 
 @layer base {
@@ -53,21 +53,24 @@
   .dark {
     color-scheme: dark;
 
-    --color-brand-light: #38356e;
-    --color-brand-fg: #b3acff;
+    --color-brand: #c8102e;
+    --color-brand-dark: #a00d25;
+    --color-accent: #e8572a;
+    --color-brand-light: #4a1f26;
+    --color-brand-fg: #f28b9a;
 
-    --color-canvas: #1a1a33;
-    --color-surface: #25253f;
-    --color-surface-2: #2b2b48;
-    --color-surface-3: #323252;
-    --color-surface-4: #3b3b5e;
-    --color-fg: #e8e9f5;
-    --color-fg-2: #c4c7e0;
-    --color-fg-muted: #9aa0c3;
-    --color-fg-subtle: #7b82a8;
-    --color-line-soft: #2e2e4c;
-    --color-line: #37375a;
-    --color-line-strong: #46466c;
+    --color-canvas: #1c1718;
+    --color-surface: #272022;
+    --color-surface-2: #2d2527;
+    --color-surface-3: #352c2e;
+    --color-surface-4: #3f3537;
+    --color-fg: #f3ecec;
+    --color-fg-2: #d4c9ca;
+    --color-fg-muted: #ab9fa0;
+    --color-fg-subtle: #8a7e80;
+    --color-line-soft: #30282a;
+    --color-line: #3a3133;
+    --color-line-strong: #4b4042;
 
     --shadow-card: 0 4px 25px rgba(0, 0, 0, 0.3);
 

@@ -23,9 +23,7 @@ import { Tag } from './cells';
 import { defineConfig, type MasterConfig } from './types';
 
 const strong = (v: string) => <span className="font-semibold text-fg">{v}</span>;
-const mono = (v: string) => (
-  <span className="font-mono text-xs font-semibold text-fg-2">{v}</span>
-);
+const mono = (v: string) => <span className="font-mono text-xs font-semibold text-fg-2">{v}</span>;
 const unitLabel = (u: MasterRow) => `${String(u.symbol)} (${String(u.name)})`;
 const materialLabel = (m: MasterRow) => `${String(m.code)} · ${String(m.name)}`;
 

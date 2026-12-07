@@ -406,8 +406,7 @@ const sniffAttachmentType = (b: Buffer): PurchaseAttachmentType | null => {
 /** The last part of a path, without control characters. */
 const cleanFileName = (name: string) =>
   // eslint-disable-next-line no-control-regex
-  (name.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim() ||
-  'attachment';
+  (name.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim() || 'attachment';
 
 /** Locks the purchase row and checks it is still editable (draft or rejected). */
 const lockEditable = async (tx: Db, id: string, auth: AuthContext) => {
@@ -417,7 +416,8 @@ const lockEditable = async (tx: Db, id: string, auth: AuthContext) => {
     where: { id, status: { in: ['draft', 'rejected'] } },
     data: { updatedAt: new Date() },
   });
-  if (count === 0) throw AppError.conflict('This purchase can no longer be changed', 'NOT_EDITABLE');
+  if (count === 0)
+    throw AppError.conflict('This purchase can no longer be changed', 'NOT_EDITABLE');
   return p;
 };
 
@@ -443,8 +443,7 @@ export const savePurchaseAttachment = async (
   if (data.length > PURCHASE_ATTACHMENT_MAX_BYTES)
     throw AppError.badRequest('The file is larger than 5 MB', 'FILE_TOO_LARGE');
   const mimeType = sniffAttachmentType(data);
-  if (!mimeType)
-    throw AppError.badRequest('Attach a PDF, JPEG or PNG file', 'UNSUPPORTED_FILE');
+  if (!mimeType) throw AppError.badRequest('Attach a PDF, JPEG or PNG file', 'UNSUPPORTED_FILE');
   const fileName = cleanFileName(input.fileName);
 
   return db().$transaction(async (tx) => {

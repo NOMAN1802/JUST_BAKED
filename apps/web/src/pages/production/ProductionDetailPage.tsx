@@ -119,7 +119,7 @@ export const ProductionDetailPage = () => {
         <div className="space-y-6">
           {shortages && (
             <div
-              className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+              className="rounded-sm border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
               role="alert"
             >
               <p className="flex items-center gap-2 font-semibold">
@@ -166,7 +166,7 @@ export const ProductionDetailPage = () => {
             />
           </div>
 
-          <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+          <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
             <table className="min-w-full divide-y divide-line-soft text-sm">
               <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
                 <tr>
@@ -184,7 +184,7 @@ export const ProductionDetailPage = () => {
                       <p className="font-semibold text-fg">
                         {l.ingredient.name}
                         {l.ingredientType === 'item' && (
-                          <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
+                          <span className="ml-2 rounded-sm bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
                             Prepared item
                           </span>
                         )}
@@ -244,7 +244,7 @@ export const ProductionDetailPage = () => {
           </section>
 
           <section className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+            <div className="rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
               <h2 className="mb-2 font-semibold text-fg">Extra costs</h2>
               {p.extraCosts.length === 0 && <p className="text-fg-subtle">None</p>}
               {p.extraCosts.map((x) => (
@@ -260,9 +260,9 @@ export const ProductionDetailPage = () => {
                   <span>{x.amount ? formatMoney(x.amount) : '—'}</span>
                 </p>
               ))}
-              {p.note && <p className="mt-3 rounded-lg bg-surface-2 p-2 text-fg-2">{p.note}</p>}
+              {p.note && <p className="mt-3 rounded-sm bg-surface-2 p-2 text-fg-2">{p.note}</p>}
             </div>
-            <div className="space-y-1 rounded-xl border border-line-soft bg-surface p-5 text-sm shadow-card">
+            <div className="space-y-1 rounded-sm border border-line-soft bg-surface p-5 text-sm shadow-card">
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="font-semibold text-fg">Cost</h2>
                 {p.costStatus && <StatusBadge status={p.costStatus} />}

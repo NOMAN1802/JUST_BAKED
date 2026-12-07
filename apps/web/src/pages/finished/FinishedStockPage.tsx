@@ -59,7 +59,7 @@ export const FinishedStockPage = () => {
           <span className="font-semibold text-fg">{fmtQty(r.qty, r.item.unit)}</span>
           {r.alert && (
             <span
-              className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.alert === 'out' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}
+              className={`ml-2 rounded-sm px-2 py-0.5 text-[11px] font-semibold ${r.alert === 'out' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}
             >
               {r.alert === 'out' ? 'Out' : 'Low'}
             </span>
@@ -117,8 +117,7 @@ export const FinishedStockPage = () => {
         </div>
         {data && (
           <p className="pb-2.5 text-sm text-fg-2">
-            Total value{' '}
-            <span className="font-bold text-fg">{formatMoney(data.totalValue)}</span>
+            Total value <span className="font-bold text-fg">{formatMoney(data.totalValue)}</span>
           </p>
         )}
       </div>

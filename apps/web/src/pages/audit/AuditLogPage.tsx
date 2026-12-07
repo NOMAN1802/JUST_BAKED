@@ -29,7 +29,7 @@ const Json = ({ value }: { value: unknown }) =>
   value === null || value === undefined ? (
     <p className="text-sm text-fg-subtle">—</p>
   ) : (
-    <pre className="max-h-72 overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">
+    <pre className="max-h-72 overflow-auto rounded-sm bg-slate-900 p-3 text-xs text-slate-100">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -65,7 +65,7 @@ export const AuditLogPage = () => {
       header: 'Action',
       render: (r) => (
         <span
-          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${actionTone[r.action] ?? 'bg-surface-3 text-fg-2'}`}
+          className={`inline-flex rounded-sm px-2.5 py-0.5 text-xs font-semibold ${actionTone[r.action] ?? 'bg-surface-3 text-fg-2'}`}
         >
           {r.action.replaceAll('_', ' ')}
         </span>

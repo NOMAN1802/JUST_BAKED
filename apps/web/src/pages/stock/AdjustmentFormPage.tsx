@@ -138,7 +138,7 @@ const AdjustmentForm = ({
         }
       />
 
-      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-3">
+      <section className="grid gap-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-3">
         <TextField
           label="Date"
           type="date"
@@ -162,7 +162,7 @@ const AdjustmentForm = ({
       {errors.lines && <p className="text-sm text-danger">{errors.lines}</p>}
 
       {type === 'damage' ? (
-        <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+        <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-fg">Damaged or spoiled</h2>
             <Button
@@ -247,7 +247,7 @@ const AdjustmentForm = ({
           })}
         </section>
       ) : (
-        <section className="relative overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+        <section className="relative overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
           <table className="min-w-full divide-y divide-line-soft text-sm">
             <thead className="bg-surface-2 text-left text-[11px] font-bold tracking-wider text-fg-muted uppercase">
               <tr>

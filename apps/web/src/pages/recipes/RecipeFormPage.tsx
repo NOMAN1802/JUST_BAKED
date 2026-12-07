@@ -175,7 +175,7 @@ export const RecipeFormPage = () => {
         }
       />
 
-      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
         <SelectField
           label="Food item"
           required
@@ -211,7 +211,7 @@ export const RecipeFormPage = () => {
         <TextField label="Note" error={errs.note?.message} {...register('note')} />
       </section>
 
-      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+      <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-semibold text-fg">Ingredients</h2>
@@ -367,7 +367,7 @@ export const RecipeFormPage = () => {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+      <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-semibold text-fg">Default extra costs</h2>

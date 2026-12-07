@@ -127,7 +127,7 @@ export const SalesMappingPage = () => {
         title="Item mapping"
         description="Sales app items whose code is not a food item code here. Map each one once; its waiting sales import straight away and later ones match on their own."
       />
-      <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+      <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
         <h2 className="px-4 pt-4 font-semibold text-fg">Waiting for mapping</h2>
         <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
           <thead className={head}>
@@ -166,7 +166,7 @@ export const SalesMappingPage = () => {
           </tbody>
         </table>
       </section>
-      <section className="overflow-x-auto rounded-xl border border-line-soft bg-surface shadow-card">
+      <section className="overflow-x-auto rounded-sm border border-line-soft bg-surface shadow-card">
         <h2 className="px-4 pt-4 font-semibold text-fg">Mappings</h2>
         <table className="mt-2 min-w-full divide-y divide-line-soft text-sm">
           <thead className={head}>
@@ -220,7 +220,7 @@ export const ManualSalesPage = () => {
         title="Enter sales"
         description="Type a day's sales per item when they cannot be imported. They take finished stock like imported sales."
       />
-      <section className="grid gap-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2">
+      <section className="grid gap-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card sm:grid-cols-2">
         <TextField
           label="Sale date"
           type="date"
@@ -235,7 +235,7 @@ export const ManualSalesPage = () => {
           onChange={(e) => setNote(e.target.value)}
         />
       </section>
-      <section className="space-y-3 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+      <section className="space-y-3 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-[1fr_7rem_9rem_2.5rem] items-center gap-2">
             <ItemSelect
@@ -279,9 +279,7 @@ export const ManualSalesPage = () => {
           >
             Add item
           </Button>
-          <p className="text-sm font-semibold text-fg">
-            Total {formatMoney(total.toFixed(2))}
-          </p>
+          <p className="text-sm font-semibold text-fg">Total {formatMoney(total.toFixed(2))}</p>
         </div>
       </section>
       <div className="flex justify-end">

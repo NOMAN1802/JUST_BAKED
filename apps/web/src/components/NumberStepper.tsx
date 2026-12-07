@@ -44,14 +44,14 @@ export const NumberStepper = ({
           type="button"
           onClick={() => bump(-1)}
           disabled={D(value).lte(min)}
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-fg-2 hover:bg-surface-2 disabled:opacity-40"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-line-strong bg-surface text-fg-2 hover:bg-surface-2 disabled:opacity-40"
           aria-label={`Less ${label.toLowerCase()}`}
         >
           <Minus className="h-5 w-5" />
         </button>
         <div
           className={cn(
-            'flex h-12 min-w-0 flex-1 items-center rounded-xl border bg-surface px-3 focus-within:ring-2 focus-within:ring-brand/30',
+            'flex h-12 min-w-0 flex-1 items-center rounded-sm border bg-surface px-3 focus-within:ring-2 focus-within:ring-brand/30',
             error ? 'border-danger' : 'border-line-strong',
           )}
         >
@@ -67,7 +67,7 @@ export const NumberStepper = ({
         <button
           type="button"
           onClick={() => bump(1)}
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-fg-2 hover:bg-surface-2"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-line-strong bg-surface text-fg-2 hover:bg-surface-2"
           aria-label={`More ${label.toLowerCase()}`}
         >
           <Plus className="h-5 w-5" />

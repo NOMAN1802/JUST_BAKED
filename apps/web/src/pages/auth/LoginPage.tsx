@@ -45,7 +45,7 @@ export const LoginPage = () => {
     <div className="grid min-h-screen lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-linear-to-br from-brand-dark via-brand to-accent p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-surface/15 text-lg font-bold">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-sm bg-surface/15 text-lg font-bold">
             JB
           </span>
           <span className="text-xl font-bold tracking-tight">Just Baked</span>
@@ -66,7 +66,7 @@ export const LoginPage = () => {
       <main className="flex items-center justify-center p-6">
         <form onSubmit={onSubmit} className="w-full max-w-sm space-y-6" noValidate>
           <div className="space-y-2">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand-fg lg:hidden">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-sm bg-brand-light text-brand-fg lg:hidden">
               <LockKeyhole className="h-5 w-5" />
             </span>
             <h2 className="text-2xl font-bold text-fg">Sign in</h2>
@@ -78,7 +78,7 @@ export const LoginPage = () => {
           {(error || signedOutReason) && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+              className="rounded-sm border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
             >
               {error ? errorMessage(error, 'Could not sign in') : signedOutReason}
             </div>
@@ -104,7 +104,7 @@ export const LoginPage = () => {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute top-[34px] right-2 rounded-md p-2 text-fg-subtle hover:text-fg-2"
+              className="absolute top-[34px] right-2 rounded-sm p-2 text-fg-subtle hover:text-fg-2"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

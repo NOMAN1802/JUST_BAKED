@@ -74,7 +74,7 @@ export const MaterialStockDrawer = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-fg-subtle hover:text-fg-2"
+            className="rounded-sm p-1 text-fg-subtle hover:text-fg-2"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -199,7 +199,7 @@ export const MaterialStockDrawer = ({
             <div className="space-y-4">
               <div className="grid grid-cols-4 gap-3">
                 {(['last', 'lowest', 'highest', 'average'] as const).map((k) => (
-                  <div key={k} className="rounded-xl bg-surface-2 p-3">
+                  <div key={k} className="rounded-sm bg-surface-2 p-3">
                     <p className="text-[11px] font-bold tracking-wider text-fg-subtle uppercase">
                       {k}
                     </p>

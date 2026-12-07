@@ -131,7 +131,7 @@ const RoleDashboard = () => {
               <Link
                 key={b.id}
                 to={`/oil-batches/${b.id}`}
-                className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm transition hover:shadow-card"
+                className="flex items-center justify-between rounded-sm border border-amber-200 bg-amber-50 p-3 text-sm transition hover:shadow-card"
               >
                 <span className="font-semibold text-fg">
                   {b.number} · {b.material.name}
@@ -157,7 +157,7 @@ const RoleDashboard = () => {
                     ? `/finished-stock?item=${a.object.id}`
                     : `/stock/live?material=${a.object.id}`
                 }
-                className={`flex items-center justify-between rounded-xl border p-3 text-sm transition hover:shadow-card ${a.type === 'out' ? 'border-rose-200 bg-rose-50' : 'border-amber-200 bg-amber-50'}`}
+                className={`flex items-center justify-between rounded-sm border p-3 text-sm transition hover:shadow-card ${a.type === 'out' ? 'border-rose-200 bg-rose-50' : 'border-amber-200 bg-amber-50'}`}
               >
                 <span className="font-semibold text-fg">{a.object.name}</span>
                 <span

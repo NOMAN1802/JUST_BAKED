@@ -53,24 +53,24 @@ export const useTheme = () => {
 };
 
 /**
- * Chart colours per theme. Series are categorical slots in fixed order (violet, aqua, orange),
- * checked with the dataviz validator against each theme's card surface: all checks pass; aqua and
- * orange are under 3:1 on white, so multi-series charts keep a legend and a table view.
+ * Chart colours per theme. Series are categorical slots in fixed order (tomato, teal, amber),
+ * set apart by hue and lightness; amber is under 3:1 on white, so multi-series charts keep a
+ * legend and a table view.
  */
 export const CHART_THEME = {
   light: {
-    series: ['#6c5ffc', '#00b894', '#f47230'],
-    ink: '#64708f',
-    grid: '#e6e8f0',
-    cursor: '#f0f1f6',
+    series: ['#a50e26', '#12898c', '#d9930d'],
+    ink: '#6e6466',
+    grid: '#e8e2df',
+    cursor: '#f3efed',
     surface: '#ffffff',
   },
   dark: {
-    series: ['#9887ef', '#00a888', '#e76624'],
-    ink: '#9aa0c3',
-    grid: '#37375a',
-    cursor: '#2e2e4c',
-    surface: '#25253f',
+    series: ['#f0606f', '#2bb5b8', '#e8a93a'],
+    ink: '#ab9fa0',
+    grid: '#3a3133',
+    cursor: '#30282a',
+    surface: '#272022',
   },
 } as const;
 

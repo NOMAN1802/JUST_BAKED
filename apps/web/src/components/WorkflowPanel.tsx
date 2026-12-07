@@ -88,7 +88,7 @@ export const WorkflowPanel = ({
     wait: 'bg-amber-100 text-amber-700',
   };
   return (
-    <aside className="space-y-4 rounded-xl border border-line-soft bg-surface p-5 shadow-card">
+    <aside className="space-y-4 rounded-sm border border-line-soft bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-bold tracking-wider text-fg-muted uppercase">Status</h2>
         <StatusBadge status={record.status} />
@@ -111,7 +111,7 @@ export const WorkflowPanel = ({
                 </p>
               )}
               {s.note && (
-                <p className="mt-1 rounded-lg bg-rose-50 px-2 py-1 text-xs text-rose-700">
+                <p className="mt-1 rounded-sm bg-rose-50 px-2 py-1 text-xs text-rose-700">
                   “{s.note}”
                 </p>
               )}
