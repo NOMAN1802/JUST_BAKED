@@ -110,12 +110,12 @@ describe('purchase attachment (FR-PUR-01)', () => {
     expect(kept.mimeType).toBe('image/png');
   });
 
-  it('refuses a file over 5 MB and an empty one', async () => {
+  it('refuses a file over 3 MB and an empty one', async () => {
     const id = await draft();
     const big = Buffer.concat([PNG, Buffer.alloc(PURCHASE_ATTACHMENT_MAX_BYTES + 1 - PNG.length)]);
     const tooBig = await attach(id, 'big.png', big);
     expect(tooBig.status).toBe(400);
-    expect(tooBig.body.message).toContain('5 MB');
+    expect(tooBig.body.message).toContain('3 MB');
 
     const atLimit = Buffer.concat([PNG, Buffer.alloc(PURCHASE_ATTACHMENT_MAX_BYTES - PNG.length)]);
     expect((await attach(id, 'ok.png', atLimit)).status).toBe(200);

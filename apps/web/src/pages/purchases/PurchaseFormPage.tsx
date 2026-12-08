@@ -263,7 +263,7 @@ export const PurchaseFormPage = () => {
               </span>
             ) : (
               <span className="text-fg-subtle">
-                The supplier’s invoice or receipt: PDF, JPEG or PNG, up to 5 MB.
+                The supplier’s invoice or receipt: PDF, JPEG or PNG, up to 3 MB.
               </span>
             )}
           </div>

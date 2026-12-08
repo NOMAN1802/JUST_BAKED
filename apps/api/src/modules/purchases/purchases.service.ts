@@ -441,7 +441,7 @@ export const savePurchaseAttachment = async (
   const data = Buffer.from(content, 'base64');
   if (data.length === 0) throw AppError.badRequest('The file is empty', 'BAD_FILE');
   if (data.length > PURCHASE_ATTACHMENT_MAX_BYTES)
-    throw AppError.badRequest('The file is larger than 5 MB', 'FILE_TOO_LARGE');
+    throw AppError.badRequest('The file is larger than 3 MB', 'FILE_TOO_LARGE');
   const mimeType = sniffAttachmentType(data);
   if (!mimeType) throw AppError.badRequest('Attach a PDF, JPEG or PNG file', 'UNSUPPORTED_FILE');
   const fileName = cleanFileName(input.fileName);

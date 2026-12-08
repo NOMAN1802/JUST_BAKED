@@ -132,7 +132,7 @@ export const PurchaseAttachmentCard = ({
           <p className="text-fg-subtle">
             No attachment.
             {canChange &&
-              ' Attach the supplier’s invoice or receipt: PDF, JPEG or PNG, up to 5 MB.'}
+              ' Attach the supplier’s invoice or receipt: PDF, JPEG or PNG, up to 3 MB.'}
           </p>
           {canChange && (
             <Button

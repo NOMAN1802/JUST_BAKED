@@ -15,9 +15,10 @@ export const createApp = (env: Pick<Env, 'CORS_ORIGIN' | 'TRUST_PROXY'>): Expres
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN.split(','), credentials: true }));
   // NFR-05: small JSON bodies everywhere; only sales file imports (FR-SAL-02) and the purchase
-  // attachment (FR-PUR-01, at most 5 MB, so about 6.7 MB as base64) carry a file as base64.
-  const fileJson = express.json({ limit: '10mb' });
-  const attachmentJson = express.json({ limit: '8mb' });
+  // attachment (FR-PUR-01, at most 3 MB, so about 4 MB as base64) carry a file as base64. Both stay
+  // under the 4.5 MB request cap of the Vercel deployment.
+  const fileJson = express.json({ limit: '5mb' });
+  const attachmentJson = express.json({ limit: '5mb' });
   const json = express.json({ limit: '1mb' });
   app.use((req, res, next) =>
     (req.path.startsWith('/api/v1/sales/import')

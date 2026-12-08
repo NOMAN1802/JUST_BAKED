@@ -58,8 +58,8 @@ export const SalesImportPage = () => {
   const pick = async (input: HTMLInputElement) => {
     const f = input.files?.[0];
     if (!f) return;
-    if (f.size > 7 * 1024 * 1024) {
-      toast.error('The file is larger than 7 MB. Split it and import the parts.');
+    if (f.size > 3 * 1024 * 1024) {
+      toast.error('The file is larger than 3 MB. Split it and import the parts.');
       return;
     }
     const next = { name: f.name, content: await readAsBase64(f) };

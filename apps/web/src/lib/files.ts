@@ -21,7 +21,7 @@ export const ATTACHMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,' + PURCHASE_ATTACHMENT_T
 /** A quick check before uploading; the API checks the file's content again. */
 export const attachmentProblem = (file: File): string | null => {
   if (file.size === 0) return 'The file is empty';
-  if (file.size > PURCHASE_ATTACHMENT_MAX_BYTES) return 'The file is larger than 5 MB';
+  if (file.size > PURCHASE_ATTACHMENT_MAX_BYTES) return 'The file is larger than 3 MB';
   if (file.type && !(PURCHASE_ATTACHMENT_TYPES as readonly string[]).includes(file.type))
     return 'Attach a PDF, JPEG or PNG file';
   return null;

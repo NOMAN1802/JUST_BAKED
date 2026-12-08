@@ -25,7 +25,8 @@ export const purchaseLineInputSchema = z.object({
 /** FR-PUR-01: one optional attachment per purchase (supplier invoice or receipt). */
 export const PURCHASE_ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
 export type PurchaseAttachmentType = (typeof PURCHASE_ATTACHMENT_TYPES)[number];
-export const PURCHASE_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
+/** 3 MB: as base64 inside JSON it stays under the 4.5 MB request cap of the Vercel deployment. */
+export const PURCHASE_ATTACHMENT_MAX_BYTES = 3 * 1024 * 1024;
 
 export const purchaseAttachmentInputSchema = z.object({
   fileName: z.string().trim().min(1, 'The file needs a name').max(200),
@@ -33,7 +34,7 @@ export const purchaseAttachmentInputSchema = z.object({
   content: z
     .string()
     .min(1, 'The file is empty')
-    .max(Math.ceil(PURCHASE_ATTACHMENT_MAX_BYTES / 3) * 4 + 4, 'The file is larger than 5 MB'),
+    .max(Math.ceil(PURCHASE_ATTACHMENT_MAX_BYTES / 3) * 4 + 4, 'The file is larger than 3 MB'),
 });
 export type PurchaseAttachmentInput = z.input<typeof purchaseAttachmentInputSchema>;
 

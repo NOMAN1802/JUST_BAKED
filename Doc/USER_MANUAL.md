@@ -87,7 +87,7 @@ Every approved purchase line becomes a **price tag**: a quantity of one material
 1. Pick the **Date**, the **Supplier**, and type the supplier's **Invoice number** (optional) and a **Note** (optional).
 2. Under **Items**, press **Add item** for each material: pick the **Material**, the **Unit**, the **Quantity** and the **Price per unit (৳)**. The amount is worked out for you.
 3. Under **Extra charges**, press **Add charge** for transport, labour and the like. These are shared over the items by value and become part of each item's cost.
-4. Under **Attachment (optional)**, press **Choose file** to add a photo or scan of the supplier's invoice or receipt: one **PDF, JPEG or PNG** file of up to **5 MB**.
+4. Under **Attachment (optional)**, press **Choose file** to add a photo or scan of the supplier's invoice or receipt: one **PDF, JPEG or PNG** file of up to **3 MB**.
 5. Press **Save draft** to finish later, or **Save and send for approval**.
 
 After saving, the purchase shows the **cost per unit** of each line including charges. A price that differs from the last price paid by more than **10%** is flagged (**One price differs**), so the approver can check it. The purchase gets a number such as `PUR-000123`.
@@ -226,7 +226,7 @@ Sales take food out of finished stock (oldest first) and record the cost of good
 
 **Importing a file: Sales import → Import runs → Import file**
 
-1. Choose a **.csv** or **.xlsx** file (up to 7 MB), with one row per sale line and a header row.
+1. Choose a **.csv** or **.xlsx** file (up to 3 MB), with one row per sale line and a header row.
 2. The columns are matched by name. The file needs `sale_date` (DD/MM/YYYY), `receipt_no`, `item_code` or `item_name`, `quantity` and `net_amount`. If your till uses other names, match each column by hand and save it as a **column map** for next time.
 3. Each row shows **New**, **Needs mapping**, **Already imported** or **Error**. Press **Import**.
 

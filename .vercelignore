@@ -1,0 +1,16 @@
+# Not needed to build or run the Vercel deployment (Doc/DEPLOY_VERCEL.md)
+node_modules
+**/node_modules
+**/dist
+.turbo
+**/.turbo
+.env
+.env.*
+Doc
+backups
+ops
+.claude
+playwright-report
+test-results
+packages/db/src/generated
+.neon

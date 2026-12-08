@@ -22,9 +22,11 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 The CI workflow was removed at the owner's request, so run `pnpm check` locally before pushing.
 
+**Live on Vercel (8 Dec 2026):** https://justbaked.vercel.app, with Neon Postgres (project `lively-thunder-26188400`, Singapore) and the first Admin `admin` seeded. How it works and its limits: `Doc/DEPLOY_VERCEL.md`. The Docker Compose stack still serves the client's own server.
+
 **What is left waits on the client:**
 
-1. **UAT.** The client runs the UAT checklist on a UAT server and signs it off.
+1. **UAT.** The client runs the UAT checklist on justbaked.vercel.app (or a UAT server) and signs it off.
 2. **Go-live.** This needs the client's server and domain. Then follow `Doc/DEPLOY.md` and run `pnpm db:restore-drill` first.
 3. **Sales app.** The real `SalesAdapter` needs the client's API docs or a sample CSV.
 4. **Backups.** Agree with the client where the off-site copies go.
@@ -444,6 +446,16 @@ pnpm dev
 - **For the client:** `Doc/manual/Just_Baked_User_Guide.pdf` (A4, about 25 pages; HTML source next to it) and `Doc/manual/Just_Baked_Workflow.mp4` (about 3 minutes 20 seconds, 1366×768, with captions). They show one working day: the store keeper's purchase → the Manager's approval and price tags → the kitchen's production → approval and cost per piece → the sales import → costing, reports and the dashboard. The guide adds the other screens (opening stock, damage, counts, recipes, oil, leftovers, setup, users, roles, audit), a troubleshooting table and a glossary. `USER_MANUAL.md` stays the full text reference and now points to them.
 - **How they are made:** `pnpm --filter @jb/e2e manual` (Playwright, `apps/e2e/manual/`, the e2e database and ports) seeds demo data (users Nadia/Karim/Rafiq/Salma, seven materials, two suppliers, two recipes, two days of history), clicks through the app as each role, writes `Doc/manual/img/*.png`, and records the video. The video needs no ffmpeg: CDP screencast frames are drawn on a canvas in Chrome and encoded by MediaRecorder (H.264 MP4). A caption bar, chapter cards and a pointer are drawn in the page, and are hidden for the screenshots. Then `pnpm --filter @jb/e2e manual:pdf` prints the HTML to PDF. Regenerate both after any visible UI change.
 - **Known look:** headless Chrome on this PC draws date boxes month/day (Windows' format), whatever the locale; the guide notes that date boxes follow the user's computer.
+
+### Phase 10 (in progress): Vercel deployment (8 Dec 2026)
+
+- **Where:** https://justbaked.vercel.app (Vercel project `justbaked`, region `sin1`), with Neon Postgres project `lively-thunder-26188400` (production branch). Guide: `Doc/DEPLOY_VERCEL.md`.
+- **API:** `apps/api/src/vercel.ts` exports the Express app. `api/index.mjs` re-exports the built file as one serverless function, and `vercel.json` rewrites `/api/*` to it. The API now also lists the npm packages its bundled `@jb/*` code imports (`@prisma/adapter-pg`, `@prisma/client`, `decimal.js`, `pdfkit`), so the function can find them.
+- **Web:** static `apps/web/dist`, an SPA fallback, and the nginx security headers moved into `vercel.json`.
+- **Jobs:** the internal endpoints now also accept GET with `Authorization: Bearer` (Vercel Cron, `CRON_SECRET` = `WORKER_TOKEN`), with a test in `costing.test.ts`. Month-end runs daily at 00:30 Dhaka (running it again is safe). The sales sync runs daily, because the Hobby plan allows one cron run a day.
+- **Limits:** Vercel caps requests at 4.5 MB, so the purchase attachment (was 5 MB) and the sales import file (was 7 MB) are now 3 MB everywhere (contracts, API, screens, manual). The user guide PDF still says 5 MB until it is regenerated. The login rate limit is kept per function instance.
+- **Secrets:** production-only Vercel env vars: Neon pooled `DATABASE_URL`, random JWT and worker secrets. Migrations run from a computer against `DATABASE_URL_UNPOOLED`, kept in a git-ignored `.env.neon`.
+- **Checked:** `pnpm check` 28/28; live health 200; a wrong login gives 401 from the database; cron without a token gives 401; the login page renders with no errors.
 
 ## Decisions made along the way
 

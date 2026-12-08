@@ -304,6 +304,19 @@ describe('month-end spreading (FR-CST-03, BR-08)', () => {
       unallocated: '1000.00',
       runBy: null,
     });
+    // Vercel Cron: GET with the token as a bearer (running again for the same month is safe).
+    expect(
+      (
+        await api()
+          .get('/api/v1/internal/month-end')
+          .set('authorization', 'Bearer wrong-token-0123456789-xx')
+      ).status,
+    ).toBe(401);
+    const cron = await api()
+      .get('/api/v1/internal/month-end')
+      .set('authorization', 'Bearer test-worker-token-0123456789');
+    expect(cron.status, JSON.stringify(cron.body)).toBe(200);
+    expect(cron.body.data.month).toBe(lastMonth);
     delete process.env.WORKER_TOKEN;
   });
 });

@@ -6,7 +6,8 @@ import { defineConfig } from 'tsdown';
  * they lose the data files they read at run time. The Docker image installs them (Dockerfile).
  */
 export default defineConfig({
-  entry: ['src/server.ts'],
+  // server.ts for Docker and `pnpm start`; vercel.ts for the Vercel function (api/index.mjs).
+  entry: ['src/server.ts', 'src/vercel.ts'],
   format: 'esm',
   platform: 'node',
   target: 'node22',
