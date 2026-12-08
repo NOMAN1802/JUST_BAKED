@@ -5,9 +5,29 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 
 ---
 
-## Where we are (3 Dec 2026)
+## Where we are (8 Dec 2026)
 
-**Phases 0–9 are on `main` (Phase 9 = `d8fb0b2`). Phase 10 (hardening and go-live) is under way:** the NFR-01/02 load test and speed fixes (`cf06972`) and the NFR-05 security review (`950c943`) are on `main`. NFR-07 backups and the restore drill are on `main` (`c9c9f23`). Playwright browser tests for AT-01…12 are on `main` (`a65ff82`). The production Docker Compose stack is on `main` (`c71e5d0`). The user manual (`Doc/USER_MANUAL.md`) and the Costing access fix are on `main` (`40b4bd1`). The code is pushed to GitHub (`origin`, `main` at `ac207ac`); the CI workflow was removed at the owner's request, so run `pnpm check` locally before pushing. The UAT checklist (`Doc/UAT_CHECKLIST.md`) is on `main` (`3190843`); its full sequence passed once on one database. Next in Phase 10: the client runs UAT, then go-live on the client's server once hosting and the domain are known.
+**All build work is done and on `main`, pushed to GitHub (`origin`, `main` at `b1a47d2`).** Phases 0–9 are complete (Phase 9 = `d8fb0b2`). Phase 10 delivered:
+
+- the NFR-01/02 load test and speed fixes (`cf06972`)
+- the NFR-05 security review (`950c943`)
+- NFR-07 backups and the restore drill (`c9c9f23`)
+- Playwright browser tests for AT-01…12 (`a65ff82`)
+- the production Docker Compose stack (`c71e5d0`)
+- the user manual (`Doc/USER_MANUAL.md`) and the Costing access fix (`40b4bd1`)
+- the UAT checklist (`Doc/UAT_CHECKLIST.md`, `3190843`). Its full sequence passed once on one database.
+- the optional purchase attachment, the last part of FR-PUR-01 (`365aa6b`)
+- the tomato red theme with dark mode and dashboard sparklines. This changes the look only (`a92af35`, `062b822`).
+- the illustrated user guide PDF and the workflow video generator (`b1a47d2`). The MP4 is git-ignored and goes to the client directly.
+
+The CI workflow was removed at the owner's request, so run `pnpm check` locally before pushing.
+
+**What is left waits on the client:**
+
+1. **UAT.** The client runs the UAT checklist on a UAT server and signs it off.
+2. **Go-live.** This needs the client's server and domain. Then follow `Doc/DEPLOY.md` and run `pnpm db:restore-drill` first.
+3. **Sales app.** The real `SalesAdapter` needs the client's API docs or a sample CSV.
+4. **Backups.** Agree with the client where the off-site copies go.
 
 | Phase | What                                                                                              | Commit    | Status         |
 | ----- | ------------------------------------------------------------------------------------------------- | --------- | -------------- |
@@ -21,7 +41,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md) and the working rules are in [
 | 7     | Costing: month-end spreading, breakdown, variance (PRD burger example end to end)                 | `f10717c` | ✅             |
 | 8     | Sales integration: file/manual/API import, mapping, COGS, margin (AT-09/10 end to end)            | `30ac8e7` | ✅             |
 | 9     | Dashboard and reports: 15 reports with Excel/A4 PDF, Admin dashboard (AT-12 end to end)           | `d8fb0b2` | ✅             |
-| 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose, manual; UAT to go  | `40b4bd1` | 🔄 in progress |
+| 10    | Hardening and go-live: load test, security, backups, Playwright, prod compose, manual, guide      | `b1a47d2` | 🔄 UAT/go-live |
 
 **Checks:** `pnpm check` is green (28/28 tasks). `pnpm e2e` passes: 10 browser tests covering AT-01…12, in about 2 minutes. Tests: 64 domain, 135 API integration, 3 reports, 3 UI (5 Dec 2026, with the purchase attachment). Phases 5–9 were checked in the browser.
 
